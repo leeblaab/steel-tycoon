@@ -143,8 +143,9 @@ gate = F-06 chapter swaps).
   `0f56557` + S5.2 `04c7d91`. Auditor nits accepted for later: S5.5 relabels "Shipped from the
   mill" (counter is plant-wide dispatch via crane); REPORT-ID 3 must cover S5.3; i18n deferred
   (game-phase concern); no fullplant HUD shipment strip before S5.5 (F-07).
-- **S5.3 scoping (awaiting Yasser sign-off):** reheat furnace folded INTO the rebar-mill hero
-  (no separate layout slot); wire-rod hero deferred — V3 covers the rebar branch only (F-08).
+- **S5.3 scoping (SETTLED 23.11 by Yasser):** reheat furnace stays folded INTO the rebar-mill
+  hero — "leave the furnace for now (as it is only visual)"; no separate furnace hero or
+  layout slot. Wire-rod hero deferred — V3 covers the rebar branch only (F-08).
 - **S5.3b (21.11) — yard hero swaps #5/#6 + slice5 relight:** one shared `GantryYardHero`
   component replaces six inline yard constructs; both yards from ONE procedural script
   (`hero_gantry_yard.py`) with per-instance stock/truck node names. SME pass-2 fix law:
@@ -173,3 +174,16 @@ gate = F-06 chapter swaps).
   and CDP Storage.clearDataForOrigin didn't stick either. WORKAROUND THAT WORKS:
   `Page.addScriptToEvaluateOnNewDocument` wiping `steelx-fullplant-save` BEFORE app boot,
   then navigate → tick 0 / index 0 / built 0. Use this for any future fresh-boot gate.
+
+- **Stage 6 S6.1–S6.4 (23.11, `9af6b21`) — juice + learning layer WIP, offline-safe subset:**
+  Stage 6 pre-approved end-to-end by Yasser ("all listed, do not stop"). Pure-projection
+  pattern for juice (rule 5): every audio cue / FX is a deterministic mapping from slice/
+  session events — `cuesForEvent` + `roarActiveAfterEvent` (audio_kit.ts), `legOpacity` +
+  `toastForEvent` + cap-3 `pushToast` (stream_highlight.ts) — all pure, unit-tested in
+  `stage6_pure.test.ts`; the I/O layer keeps only an event-cursor pump over slice loops.
+  KEY PITFALL: AudioContext starts suspended until a real user gesture — unlock on first
+  pointerdown; mute state persists via localStorage key. Cutaway cards are SVG driven by
+  REAL sim phases only (EAF `HEAT_PHASE_BANDS` charge→melt→oxidize→tap from slice4 state,
+  DRI shaft zones from slice3); standby = stage −1, never invented animation state.
+  S6.5 (Poly Haven textures + KTX2 + 1K HDRI) deferred — blocked offline; KTX2Loader +
+  basis transcoder confirmed in three/examples/jsm, ImageMagick+ffmpeg on PATH for conversion.

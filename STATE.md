@@ -260,6 +260,26 @@ end goal; desktop/browser for now. No-rush iterative cadence, one Go-gated micro
     only to closed gates; these ride with Yasser's verdict): label overlap at mid zoom,
     "Shipped" is an HTML billboard not a mesh, plant cluster small at default camera,
     weighbridge kerbs subtle. **Stage 5 objective work complete.**
+- **STAGE 6 IN PROGRESS — S6.1–S6.4 committed WIP `9af6b21` (23.11, offline session).**
+  Yasser approved Stage 6 end-to-end ("go for stage 6, all listed, do not stop i will be
+  AFK") and decided S5.3 scoping: "leave the furnace for now (as it is only visual)" —
+  reheat stays folded into the rebar-mill hero; wire-rod hero deferral accepted (see
+  DECISIONS.md). Shipped in `9af6b21`: `audio_kit.ts` (WebAudio synth clang/thud/alarm/
+  chime/confirm + melt-roar on/off; pure `cuesForEvent`/`roarActiveAfterEvent`; localStorage
+  mute; pointerdown unlock), `stream_highlight.ts` (tap-a-stream route highlight + cap-3
+  heat-complete toasts, pure mapping), `cutaway_cards.ts` (EAF + DRI SVG cross-sections
+  driven by real sim phases — HEAT_PHASE_BANDS contract, standby stage −1) and main.tsx/
+  index.html wiring (+355: event-cursor pump over slice loops, placement dust+thud+fx-shake,
+  StreamStrips tap hit-test, CutawayCard in equip popup, mute toggle). `stage6_pure.test.ts`
+  14/14. Suite **37 files / 322 green** (re-measured 23.11), vite build clean, browser
+  screenshot-verified. Rule 5 held: audio/FX are pure projections of state.
+  - **S6.5 NOT STARTED — Poly Haven ground/cladding textures + KTX2 + 1K HDRI env.**
+    Blocked offline (host resolution fails). Recon done: `KTX2Loader` + basis transcoder
+    present in `web/node_modules/three/examples/jsm`; ImageMagick + ffmpeg on PATH for
+    KTX2 conversion; Poly Haven CC0 already credited in THIRD_PARTY.md.
+  - **S6 sensory verdict PENDING** (audio + juice + cutaways are Yasser's to judge).
+- **PUSH PENDING:** local `master` is **ahead of origin by 2** (`06767c3`, `9af6b21`) —
+  offline all of 23.11; push when back online.
 
 ## The game as it plays today
 Fullplant app (`web/src/ports/fullplant`, dev port 5178 via `start_digital_twin_v2.bat` —
@@ -279,8 +299,8 @@ EAF/LF/CCM, slice5 mills); each is a pure tick engine with a Python mirror + par
 - Unknown values are asked, never invented.
 
 ## Verified facts (measured, not remembered — re-measure if in doubt)
-- Test suite: `cd web && npx vitest run --root .` → **36 files / 308 tests green** (re-measured
-  21.11 end-of-session; +7 ship_flow projection tests since S5.4).
+- Test suite: `cd web && npx vitest run --root .` → **37 files / 322 tests green** (re-measured
+  23.11 after Stage 6 S6.1–S6.4 commit `9af6b21`; +1 file / +14 tests stage6_pure).
 - Fresh-clone gate passed at S0.1 (stranger's clone builds and plays step 1).
 - Remote master head: S1.3 hero-swap commit (20.11) — in sync after push; `git log -1` for hash.
 - S1.3 perf (headless SwiftShader, relative deltas only): GLB download 16.5 MB, tris/frame 6.8k,
