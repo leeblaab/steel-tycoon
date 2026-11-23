@@ -8,7 +8,7 @@
 import * as React from 'react';
 import rd from 'react-dom/client';
 const createRoot = rd.createRoot;
-import { Canvas, useThree } from '@react-three/fiber'; // NEVER portal DOM into the R3F tree: its reconciler throws on element types ("div is not part of the THREE namespace") and React then unmounts the WHOLE app ("shows then vanishes"). Labels render as a sibling of <Canvas> instead.
+import { Canvas, useThree, useStore } from '@react-three/fiber'; // NEVER portal DOM into the R3F tree: its reconciler throws on element types ("div is not part of the THREE namespace") and React then unmounts the WHOLE app ("shows then vanishes"). Labels render as a sibling of <Canvas> instead.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ViewCamera, ResetViewButton, ViewNavButtons } from '@slices/slice5/browser/view_camera.tsx';
@@ -120,6 +120,8 @@ import { eafPoseView, BORE_RAISED, LADLE_HOME_X } from '../../../shared/eaf_heat
 import { stateLightView, feedAmberSignal } from '../../../shared/state_lights.ts';
 import { casterPoseView, billetYardView, lastCastAgeTicks, TORCH_HOME_X, BILLET_SLOTS } from '../../../shared/caster_pose.ts';
 import { feedShortfallsThisTick } from '../../../shared/meltshop_feed.ts';
+// @ts-ignore untyped three/examples consumer (see env_kit.ts)
+import { applyPbrSet, applyHdriEnv } from '../../../shared/env_kit.ts';
 
 // S0.4 visual-pass A/B bisect (dev-only): URL params override the rig so each suspect gets
 // one headless shot without code churn. ?tone=0 -> NoToneMapping, ?exposure=X, ?fog=0 -> no
@@ -1580,6 +1582,37 @@ function MuteToggle() {
   );
 }
 
+// ---------- S6.5 environment (Poly Haven CC0 KTX2 ground + 1K HDRI, desktop env only) ----------
+// Load-then-swap: the ground keeps its flat LIGHTING.ground_color until the KTX2 set
+// resolves; a failed load changes nothing. The HDRI lights reflections/ambient only —
+// background stays the fog color (readable-diorama rule; no skybox, no day/night).
+// IMPORTANT: this component MUST render inside <Canvas> so useStore sees the R3F root
+// store — outside it there is no store and the env kit silently stays off.
+function GroundPlane() {
+  const matRef = useRef<THREE.MeshStandardMaterial>(null);
+  const store = useStore(); // R3F v9: returns the zustand store itself (no selector arg)
+  useEffect(() => {
+    if (!matRef.current) return;
+    const { gl, scene } = store.getState();
+    if (!gl || !scene) return;
+    let applied = 0;
+    applyPbrSet(gl, matRef.current, 'asphalt_floor', [22, 9], () => { applied++; });
+    (window as any).__steelxS65 = { get: () => ({ mat: matRef.current, scene, applied }) }; // S6.5 probe hook
+    // ?env=0 A/B switch: env lighting (PMREM + per-material IBL shading) is ~free on a
+    // real GPU but costs the headless SwiftShader probe ~13 fps — that parameterization
+    // lets the perf gate isolate it on any rig instead of guessing.
+    if (!new URLSearchParams(location.search).has('env')) {
+      applyHdriEnv(gl, scene, { intensity: 0.45 });
+    }
+  }, []);
+  return (
+    <mesh position={[-2, -0.01, 6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <planeGeometry args={[110, 46]} />
+      <meshStandardMaterial ref={matRef} color={GROUND_COLOR} roughness={0.95} />
+    </mesh>
+  );
+}
+
 // ---------- Scene ----------
 function Scene() {
   const [, setFlow] = useState(0); // re-render when the guided flow moves (slice visibility, park banner)
@@ -1624,11 +1657,9 @@ function Scene() {
           shadow-camera-far={160}
           shadow-bias={-0.0005}
         />
-        {/* continuous plant ground */}
-        <mesh position={[-2, -0.01, 6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[110, 46]} />
-          <meshStandardMaterial color={GROUND_COLOR} roughness={0.95} />
-        </mesh>
+        {/* continuous plant ground — S6.5: flat albedo until the KTX2 set resolves, then
+            asphalt-floor maps ride on top (load-then-swap; failure = today's look). */}
+        <GroundPlane />
         <StreamStrips />
         {SESSION.builtNode('conv_ore_drp') && <OreBelt />}
         {ZONES.map((z) => <Zone key={z.id} zone={z} />)}

@@ -1,0 +1,39 @@
+{
+  "url": "http://localhost:5178/",
+  "built": [
+    "build:jetty",
+    "build:scrap_yard",
+    "build:conv_ore_drp"
+  ],
+  "ticks": {
+    "n": 600,
+    "log2": [
+      "build:drp",
+      "build:conv_dri_eaf",
+      "build:scrap_feed",
+      "build:eaf",
+      "build:lf",
+      "build:cc",
+      "build:conv_ccm_billet",
+      "build:billet_yard",
+      "build:conv_billet_rebar",
+      "build:bar_mill",
+      "build:conv_billet_wr",
+      "build:wire_rod_mill",
+      "build:finished_yard",
+      "build:conv_mill_dispatch",
+      "build:dispatch"
+    ]
+  },
+  "fps": 14,
+  "draw_calls_per_frame": 193.6,
+  "tris_per_frame": 9231,
+  "programs": 18,
+  "gl_total_calls": 16263,
+  "download": {
+    "resources_kb": 14171,
+    "glb_kb": 3623,
+    "count": 103
+  },
+  "ts": "2026-11-23T07:01:05.103Z"
+}

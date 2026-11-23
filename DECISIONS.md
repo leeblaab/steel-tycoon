@@ -187,3 +187,25 @@ gate = F-06 chapter swaps).
   DRI shaft zones from slice3); standby = stage −1, never invented animation state.
   S6.5 (Poly Haven textures + KTX2 + 1K HDRI) deferred — blocked offline; KTX2Loader +
   basis transcoder confirmed in three/examples/jsm, ImageMagick+ffmpeg on PATH for conversion.
+
+- **Stage 6 S6.5 (23.11) — Poly Haven ground + KTX2 + 1K HDRI env, desktop-only:**
+  asphalt_floor PBR set wired on the fullplant ground via `env_kit.ts` (`applyPbrSet`:
+  ARM packing R=AO G=rough B=metal; roughnessMap+metalnessMap share one texture; load-then-
+  swap keeps the flat color until maps resolve). kloofendal puresky 1K HDRI -> PMREM ->
+  `scene.environment` @ intensity 0.45; background stays fog color (readable-diorama rule).
+  PITFALLS: (1) R3F v9 root store is ONLY reachable from components rendered INSIDE
+  <Canvas> (`useStore()` returns the zustand store itself, no selector arg); canvas-DOM
+  lookups and `getRootState(canvas)` both failed silently. (2) Vite dev REFUSES /@fs into
+  node_modules — basis transcoder must be served from app-root `public/basis/` (build copies
+  it). (3) Headless SwiftShader probe cannot afford per-material IBL: env lighting costs it
+  ~13 fps (27->14) while real GPUs take it free; `?env` URL param A/B-isolates the HDRI so
+  the perf gate measures the S6.x delta, not a software-rasterizer artifact.
+  (4) THE flat-ground bug: `tune()` arrow returned nothing, so `tune(t) ?? null` silently
+  nulled EVERY map while onDone still fired — the visual gate caught what the console never
+  showed. Probe lesson: verify material.map on the live object + compressed-texture count in
+  the scene, not just load callbacks. (5) Vite root is src/ports/fullplant/browser — public/
+  must sit THERE (`browser/public/basis/`), not web/public; wrong dir = index.html served as
+  .js with status 200, no console error.
+  Perf gate FINAL (?env, same rig back-to-back): default(env+KTX2) 14-21 fps across runs —
+  SwiftShader noise band, matches env-off baseline (20); env-on ?env 21; KTX2 alone adds no
+  measurable cost. Visual check: close-up ground shows asphalt grain (env_probe.png).
