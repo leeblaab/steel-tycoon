@@ -247,8 +247,19 @@ end goal; desktop/browser for now. No-rush iterative cadence, one Go-gated micro
     main.tsx FinishedBundles (InstancedMesh hex stacks in product yard), Weighbridge (deck +
     amber kerbs + ticket label at dock), ShipmentCounter billboard ("Shipped: X t").
     inspection_cards nit "Shipped from the mill"→"the plant". Suite 36 files / 308 green,
-    vite build clean. NOT yet browser-verified — remaining S5.5 steps: visual verification +
-    campaign-walk gate + STATE/DECISIONS close-out entry.
+    vite build clean.
+  - **S5.5 CLOSED (objective gates; SME sensory verdict PENDING)** — browser verification +
+    campaign-walk gate done (23.11): slice5 twin :4173 shows "Shipped: 98.0 t" billboard,
+    Weighbridge label + deck, bundle stacks in product yard. Fullplant :4178 full guided
+    campaign walked FROM A TRUE FRESH BOOT (tick 0, index 0): all 22 steps (18 builds), park
+    gate passed on quest completion, milestone flipped `index = -1`; slice5 scenario ran to
+    completion (O1/O2 done, O3 failed @deadline 120 — expected fixture behaviour),
+    dispatched_t_total = 98.0 t, revenue_usd = $62,230 (fixture match). Reload-safe +
+    ledger-closed after restore: belt and meltshop-feed ledgers delta 0 vs deposits; zero
+    console errors on the walk. Visual nits for the sensory pass (NOT fixed — F-09 applies
+    only to closed gates; these ride with Yasser's verdict): label overlap at mid zoom,
+    "Shipped" is an HTML billboard not a mesh, plant cluster small at default camera,
+    weighbridge kerbs subtle. **Stage 5 objective work complete.**
 
 ## The game as it plays today
 Fullplant app (`web/src/ports/fullplant`, dev port 5178 via `start_digital_twin_v2.bat` —

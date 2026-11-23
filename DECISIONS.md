@@ -164,3 +164,12 @@ gate = F-06 chapter swaps).
   CDP screenshots, so pixel probes of a paused/stepped twin must freeze
   `window.requestAnimationFrame = () => 0` first; at small canvas sizes the mill band is a
   few px wide — use Emulation.setDeviceMetricsOverride (1600x1000 dsf=2) for probes.
+
+- **S5.5 (23.11) — shipment stage CLOSED + fresh-boot pitfall:** campaign-walk gate proven
+  from a TRUE fresh boot (all 22 guided steps, park gate on quest completion, milestone
+  `index = -1`, slice5 scenario to fixture values 98.0 t / $62,230; reload-safe, ledgers
+  closed, 0 console errors). KEY PITFALL: a plain `localStorage.removeItem` + reload does
+  NOT give a fresh boot — autosave re-writes during navigation (visibilitychange/interval),
+  and CDP Storage.clearDataForOrigin didn't stick either. WORKAROUND THAT WORKS:
+  `Page.addScriptToEvaluateOnNewDocument` wiping `steelx-fullplant-save` BEFORE app boot,
+  then navigate → tick 0 / index 0 / built 0. Use this for any future fresh-boot gate.
