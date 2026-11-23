@@ -89,6 +89,25 @@
       #equip-card table.ob-stats td:last-child { text-align: right; color: #e6e9ee; }
       #equip-card .ob-trivia { font-size: 12px; color: #8fa3b8; font-style: italic; margin: 6px 0; }
       #equip-card button.ob-close { position: absolute; top: 8px; right: 8px; background: none; border: none; color: #8fa3b8; cursor: pointer; font-size: 14px; }
+      /* S6.2 live cutaway card (SVG stages driven by real sim phases) */
+      .cutaway-card { margin: 4px 0; }
+      .cutaway { width: 100%; height: auto; display: block; background: #10161d; border-radius: 8px; }
+      .cutaway g[data-stage] { opacity: 0; transition: opacity .35s ease; }
+      .cutaway.stage-0 g[data-stage="0"], .cutaway.stage-1 g[data-stage="1"],
+      .cutaway.stage-2 g[data-stage="2"], .cutaway.stage-3 g[data-stage="3"] { opacity: 1; animation: cut-pulse 1.6s ease-in-out infinite; }
+      @keyframes cut-pulse { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+      .cutaway-label { font-size: 12px; color: #ffb066; margin-top: 4px; }
+      .cutaway-lines { margin: 4px 0 0; padding-left: 18px; font-size: 12px; color: #9fb0c3; }
+      /* S6.4 heat-complete toasts (bottom-centre stack, cap 3) */
+      #toast-stack { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 7; pointer-events: none; align-items: center; }
+      #toast-stack .toast { background: rgba(23,32,42,.94); border: 1px solid #ff9d3f88; border-left: 3px solid #ff9d3f; border-radius: 8px; padding: 7px 14px; color: #e6e9ee; font-size: 13px; animation: toast-in .25s ease-out, toast-out .4s ease-in 4.6s forwards; }
+      @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @keyframes toast-out { to { opacity: 0; transform: translateY(-6px); } }
+      /* S6.4 placement micro-shake on the equip card */
+      #equip-card.fx-shake { animation: fx-shake .35s ease-in-out; }
+      @keyframes fx-shake { 0%,100% { transform: none; } 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+      /* S6.1 mute toggle */
+      #mute-toggle { position: absolute; top: 12px; right: 12px; z-index: 8; background: rgba(23,32,42,.9); border: 1px solid #2a3038; border-radius: 8px; padding: 6px 10px; font-size: 15px; cursor: pointer; color: #cfd6e0; }
     </style>
   </head>
   <body>

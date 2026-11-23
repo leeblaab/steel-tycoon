@@ -16,6 +16,101 @@ import { ZONES, type ZoneDef } from './layout.ts';
 import { GameSession } from './session.ts';
 import { PlantHud } from './hud.tsx';
 import { OnboardingCard, notifyOnboard } from './onboarding_ui.tsx';
+import { createAudioKit, cuesForEvent, roarActiveAfterEvent, type AudioKit } from './audio_kit.ts';
+import { ALL_LEGS, highlightLegsForStream, legOpacity, toastForEvent, pushToast } from './stream_highlight.ts';
+import { eafCutawayView, driCutawayView, type CutawayView } from './cutaway_cards.ts';
+
+// ---------- S6.2: cutaway cards (SVG driven by REAL sim phases, never invented state) ----------
+function liveCutaway(id: string): CutawayView | null {
+  if (id === 'eaf') {
+    if (!SESSION.slices.slice4?.unlocked) return null;
+    return eafCutawayView(SESSION.stateOf('slice4') as Record<string, any> | null);
+  }
+  if (id === 'drp' || id === 'dri') {
+    if (!SESSION.slices.slice3?.unlocked) return null;
+    const fx3 = SESSION.catalog.find((c) => c.id === 'slice3')?.fixture;
+    return driCutawayView(SESSION.stateOf('slice3') as Record<string, any> | null, fx3?.scenario?.buffer);
+  }
+  return null;
+}
+
+function CutawaySvg({ view }: { view: CutawayView }) {
+  // One <g data-stage="N"> per stage; CSS animates the active one (stage class on the root).
+  const cls = `cutaway cutaway-${view.card_id}${view.stage >= 0 ? ' stage-' + view.stage : ' standby'}`;
+  if (view.card_id === 'cutaway_eaf') {
+    return (
+      <svg className={cls} viewBox="0 0 240 170" role="img" aria-label={view.stage_label}>
+        {/* shell + electrodes (static) */}
+        <path d="M60 30 L52 120 Q52 138 70 138 L170 138 Q188 138 188 120 L180 30 Z" fill="#2a2f36" stroke="var(--border)" />
+        <rect x="86" y="4" width="8" height="42" fill="#c8ccd2" />
+        <rect x="146" y="4" width="8" height="42" fill="#c8ccd2" />
+        {/* stage 0: scrap falling in */}
+        <g data-stage="0"><rect x="96" y="52" width="10" height="7" fill="#8a5a3c" /><rect x="120" y="40" width="12" height="8" fill="#8a5a3c" /><rect x="138" y="62" width="9" height="7" fill="#7a4d33" /></g>
+        {/* stage 1: arc + molten bath */}
+        <g data-stage="1"><path d="M90 46 L96 58 L88 56 M150 46 L144 58 L152 56" stroke="#ffd23f" strokeWidth="2.5" fill="none" /><rect x="60" y="104" width="120" height="26" rx="6" fill="#ff7a1f" /></g>
+        {/* stage 2: ladle under the furnace */}
+        <g data-stage="2"><path d="M196 128 L224 128 L220 152 Q219 158 212 158 L208 158 Q201 158 200 152 Z" fill="#3a4048" stroke="var(--border)" /><rect x="201" y="140" width="22" height="14" rx="4" fill="#ff7a1f" /></g>
+        {/* stage 3: tap stream */}
+        <g data-stage="3"><path d="M186 112 Q204 118 206 138 L206 150" stroke="#ff7a1f" strokeWidth="4" fill="none" /><rect x="58" y="100" width="124" height="14" rx="4" fill="#c96a1e" /></g>
+      </svg>
+    );
+  }
+  // DRI shaft cross-section
+  return (
+    <svg className={cls} viewBox="0 0 240 170" role="img" aria-label={view.stage_label}>
+      {/* shaft silhouette + buffer bin (static) */}
+      <path d="M84 16 L156 16 L150 96 Q148 112 136 116 L104 116 Q92 112 90 96 Z" fill="#2a2f36" stroke="var(--border)" />
+      <path d="M170 96 L222 96 L216 150 L176 150 Z" fill="#242a31" stroke="var(--border)" />
+      {/* stage 0: pellets feeding down */}
+      <g data-stage="0"><rect x="112" y="8" width="9" height="7" rx="2" fill="#6e3b2e" /><rect x="118" y="24" width="9" height="7" rx="2" fill="#6e3b2e" /><rect x="108" y="40" width="9" height="7" rx="2" fill="#7a4636" /></g>
+      {/* stage 1: reduction gas rising */}
+      <g data-stage="1"><path d="M100 92 Q108 78 104 64 M120 94 Q128 80 124 66 M138 92 Q146 78 142 64" stroke="#9aa3ad" strokeWidth="2.5" fill="none" /><rect x="96" y="60" width="48" height="34" rx="8" fill="#3d4650" /></g>
+      {/* stage 2: discharge into the buffer */}
+      <g data-stage="2"><path d="M120 116 L120 132 M120 132 Q150 134 178 128" stroke="#9aa3ad" strokeWidth="3.5" fill="none" /><rect x="176" y="118" width="40" height="30" rx="4" fill="#8f98a2" /></g>
+      {/* stage 3: trip — red pulse on the shaft */}
+      <g data-stage="3"><path d="M100 40 L116 56 M116 40 L100 56 M128 40 L144 56 M144 40 L128 56" stroke="#e03e2f" strokeWidth="3" fill="none" /></g>
+    </svg>
+  );
+}
+
+function CutawayCard({ view }: { view: CutawayView }) {
+  return (
+    <div className="cutaway-card">
+      <b className="ob-title">{view.title}</b>
+      <CutawaySvg view={view} />
+      <div className="cutaway-label">{view.stage_label}</div>
+      <ul className="cutaway-lines">{view.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+    </div>
+  );
+}
+
+function EquipPopup() {
+  const id = EQUIP.current;
+  if (!id) return null;
+  const { card, drafted } = equipCardFor(id);
+  const view = stepCardView(card, 'card');
+  const cutaway = liveCutaway(id);
+  return (
+    <div id="equip-card">
+      <button className="ob-close" onClick={closeEquip} aria-label="Close">✕</button>
+      <div className="ob-step">Equipment · {id.replace(/_/g, ' ')}{drafted ? ' · DRAFT — pending approval' : ''}</div>
+      {cutaway ? (
+        <CutawayCard view={cutaway} />
+      ) : (
+        <>
+          <b className="ob-title">{view.title}</b>
+          {view.body && <p>{view.body}</p>}
+        </>
+      )}
+      {view.stats.length > 0 && (
+        <table className="ob-stats">
+          <tbody>{view.stats.map(([k, v]) => <tr key={k}><td>{k}</td><td>{v}</td></tr>)}</tbody>
+        </table>
+      )}
+      {view.trivia && <div className="ob-trivia">{view.trivia}</div>}
+    </div>
+  );
+}
 import { currentStep } from './onboarding.ts';
 import { SLOT_LOCAL, stepCardView } from './onboarding_cards.ts';
 import { equipmentIndex, DRAFTED_CARD, type EquipEntry } from './equip_index.ts';
@@ -87,6 +182,103 @@ export function closeEquip(): void {
   for (const fn of selectListeners) fn();
 }
 
+// ---------- S6.4 heat-complete toasts (DOM layer; CSS in index.html) ----
+let TOASTS: string[] = [];
+function renderToasts(): void {
+  const root = document.getElementById('toast-stack');
+  if (!root) return;
+  root.innerHTML = '';
+  for (const t of TOASTS) {
+    const div = document.createElement('div');
+    div.className = 'toast';
+    div.textContent = t;
+    root.appendChild(div);
+  }
+}
+
+/** Placement pop + dust ring at a built node, plus thud. Presentation-only transform/scale —
+ *  touches no simulation field (rule 5). The node group reads PLACEMENT_FX in useFrame. */
+export const PLACEMENT_FX: { current: { key: string; t0: number } | null } = { current: null };
+const ZONE_OF_NODE: Record<string, string> = {
+  jetty: 'slice1', scrap_yard: 'slice1', conv_ore_drp: 'slice1',
+  drp: 'slice3', conv_dri_eaf: 'slice3',
+  scrap_feed: 'slice4', eaf: 'slice4', lf: 'slice4', cc: 'slice4', conv_ccm_billet: 'slice4', billet_yard: 'slice4',
+  conv_billet_rebar: 'slice5', bar_mill: 'slice5', conv_billet_wr: 'slice5', wire_rod_mill: 'slice5', finished_yard: 'slice5', conv_mill_dispatch: 'slice5', dispatch: 'slice5',
+};
+function triggerPlacementFx(nodeKey: string): void {
+  const zone = ZONE_OF_NODE[nodeKey] ?? '';
+  PLACEMENT_FX.current = { key: nodeKey, t0: performance.now() };
+  AUDIO?.play('thud');
+  void zone; // dust ring renders at the zone pad (PlacementFx below)
+  const card = document.querySelector('#equip-card') as HTMLElement | null;
+  if (card) { card.classList.remove('fx-shake'); void card.offsetWidth; card.classList.add('fx-shake'); }
+}
+
+/** S6.4 placement feedback: expanding dust ring at the node's zone pad for ~0.9 s after a
+ *  build. Presentation-only (scale/opacity); reads PLACEMENT_FX on rAF, touches no state. */
+function PlacementFx() {
+  const ref = useRef<THREE.Mesh>(null);
+  useRafLoop(() => {
+    const m = ref.current;
+    if (!m) return;
+    const fx = PLACEMENT_FX.current;
+    if (!fx) { m.visible = false; return; }
+    const age = (performance.now() - fx.t0) / 900;
+    if (age >= 1) { m.visible = false; return; }
+    const zone = ZONES.find((z) => z.id === ZONE_OF_NODE[fx.key]);
+    if (!zone) { m.visible = false; return; }
+    m.visible = true;
+    m.position.set(zone.pos[0], 0.04, zone.pos[2]);
+    const r = 1 + age * 6;
+    m.scale.set(r, r, 1);
+    (m.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - age);
+  });
+  return (
+    <mesh ref={ref} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+      <ringGeometry args={[0.8, 1.15, 32]} />
+      <meshBasicMaterial color="#c9b18a" transparent opacity={0.5} side={THREE.DoubleSide} depthWrite={false} />
+    </mesh>
+  );
+}
+
+// ---------- S6.3 tap-a-stream path highlight (pure mapping in stream_highlight.ts) ----
+export const STREAM_TAP: { current: string | null } = { current: null };
+
+// ---------- S6.1 audio kit + event pump (pure mapping in audio_kit.ts; this is the I/O) ----
+let AUDIO: AudioKit | null = null;
+const EVENT_CURSOR: Record<string, number> = {}; // slice -> next unread index in state.events
+let ROAR_ON = false;
+
+/** Diff each unlocked slice engine's event log against its cursor and fire cues. Purely a
+ *  projection of committed engine events — never synthesized from guesses (rule 5). */
+function pumpAudioFromSlices(): void {
+  if (!AUDIO) return;
+  const loops: Array<[string, any]> = [
+    ['s2', SESSION.slices['slice2']?.loop], ['s3', SESSION.slices['slice3']?.loop],
+    ['s4', SESSION.slices['slice4']?.loop], ['s5', SESSION.slices['slice5']?.loop],
+  ];
+  for (const [id, loop] of loops) {
+    const evs: Array<{ tick: number; event: string }> = loop?.state?.events ?? [];
+    let i = EVENT_CURSOR[id] ?? 0;
+    while (i < evs.length) {
+      const line = evs[i].event;
+      for (const cue of cuesForEvent(line)) AUDIO.play(cue);
+      ROAR_ON = roarActiveAfterEvent(ROAR_ON, line); // roar on/off rides the cues above — no double call
+      i++;
+    }
+    EVENT_CURSOR[id] = i;
+  }
+  // Session-level events (plant_clock_started, ore_belt_built, quest_done:...) carry toasts.
+  let si = EVENT_CURSOR['session'] ?? 0;
+  while (si < SESSION.events.length) {
+    const toast = toastForEvent(SESSION.events[si].event);
+    if (toast) TOASTS = pushToast(TOASTS, toast);
+    si++;
+  }
+  EVENT_CURSOR['session'] = si;
+  renderToasts();
+}
+
 // DOM label overlay (slice pattern) ----------
 // ---------- Label registry (rebuilt during render; read by LabelLayer) ----------
 // LABELS must NEVER be cleared at the top of Scene: Scene renders BEFORE the Canvas subtree
@@ -156,6 +348,33 @@ function hitRect(cx: number, cy: number, cam: THREE.Camera, rect: DOMRect, v: TH
   return v.applyMatrix4(cam.matrixWorldInverse).z; // camera-space z (negative in front)
 }
 
+/** S6.3: screen-space hit-test of the stream strips (same projection trick as zones/nodes).
+ *  Returns the tapped leg's stream color or null. Strips sit BETWEEN zones, so their rects
+ *  only overlap zone rects at the edges — tested after nodes, before zones is fine, but a
+ *  strip tap must not steal a zone tap: strips are tested LAST and are thin (1.4 m wide). */
+function hitStream(cx: number, cy: number, cam: THREE.Camera, rect: DOMRect, v: THREE.Vector3): string | null {
+  let best: { stream: string; depth: number } | null = null;
+  for (const leg of ROUTE_LEGS) {
+    const a = ZONES.find((z) => z.id === leg.from)!, b = ZONES.find((z) => z.id === leg.to)!;
+    const dx = b.pos[0] - a.pos[0], dz = b.pos[2] - a.pos[2];
+    const len = Math.hypot(dx, dz);
+    const mx = (a.pos[0] + b.pos[0]) / 2, mz = (a.pos[2] + b.pos[2]) / 2;
+    // oriented rect: project the strip's 4 corners in world space (rotated by leg angle)
+    const ang = Math.atan2(dx, dz);
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const local: Array<[number, number]> = [[-0.7, -len / 2], [0.7, -len / 2], [0.7, len / 2], [-0.7, len / 2]];
+    const sp = local.map(([lx, lz]) => {
+      v.set(mx + lx * ca + lz * sa, 0.03, mz - lx * sa + lz * ca).project(cam);
+      return [(v.x * 0.5 + 0.5) * rect.width, (-v.y * 0.5 + 0.5) * rect.height] as [number, number];
+    });
+    if (!pointInQuad(cx, cy, sp)) continue;
+    v.set(mx, 0.03, mz);
+    const depth = v.applyMatrix4(cam.matrixWorldInverse).z;
+    if (!best || depth > best.depth) best = { stream: leg.stream, depth };
+  }
+  return best ? best.stream : null;
+}
+
 function ZoneTapFallback() {
   useEffect(() => {
     const canvas = document.querySelector('#scene canvas') as HTMLCanvasElement | null;
@@ -181,6 +400,11 @@ function ZoneTapFallback() {
         const depth = hitRect(cx, cy, cam, rect, v, z.pos, [z.size[0], z.size[1]]);
         if (depth !== null && (!best || depth > best.depth)) best = { id: z.id, depth };
       }
+      // 3) S6.3: stream strip tap -> highlight that stream's whole route (tap again to clear).
+      // Strips are thin and lie BETWEEN zone pads, so they get first claim on a tap; a point
+      // inside both a strip and a zone pad is rare at home zoom and the strip wins there.
+      const tapped = hitStream(cx, cy, cam, rect, v);
+      if (tapped) { STREAM_TAP.current = STREAM_TAP.current === tapped ? null : tapped; return; }
       if (best) selectZone((best as { id: string }).id);
     };
     const down = { x: 0, y: 0 };
@@ -204,6 +428,17 @@ function ZoneTapFallback() {
         const sp = pts.map((q) => { v.set(q[0], q[1], q[2]).project(cam); return [Math.round((v.x * 0.5 + 0.5) * rect.width), Math.round((-v.y * 0.5 + 0.5) * rect.height)]; });
         out[z.id] = { quad: sp, inside: pointInQuad(cx - rect.left, cy - rect.top, sp) };
       }
+      out['__streams'] = ROUTE_LEGS.map((leg) => {
+        const a = ZONES.find((z) => z.id === leg.from)!, b = ZONES.find((z) => z.id === leg.to)!;
+        const dx = b.pos[0] - a.pos[0], dz = b.pos[2] - a.pos[2];
+        const len = Math.hypot(dx, dz);
+        const mx = (a.pos[0] + b.pos[0]) / 2, mz = (a.pos[2] + b.pos[2]) / 2;
+        const ang = Math.atan2(dx, dz);
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const local: Array<[number, number]> = [[-0.7, -len / 2], [0.7, -len / 2], [0.7, len / 2], [-0.7, len / 2]];
+        const sp: Array<[number, number]> = local.map((q) => { v.set(mx + q[0] * ca + q[1] * sa, 0.03, mz - q[0] * sa + q[1] * ca).project(cam); return [Math.round((v.x * 0.5 + 0.5) * rect.width), Math.round((-v.y * 0.5 + 0.5) * rect.height)] as [number, number]; });
+        return { key: `${leg.from}-${leg.to}`, quad: sp, inside: pointInQuad(cx - rect.left, cy - rect.top, sp) };
+      });
       return out;
     };
     return () => {
@@ -498,6 +733,37 @@ function StreamStrips() {
     }
     return g as THREE.Group;
   }, []);
+
+  // S6.3 tap-a-stream: tapping a strip highlights that stream's WHOLE route (pure mapping in
+  // stream_highlight.ts). The rAF loop re-reads STREAM_TAP every frame, so the highlight works
+  // without re-rendering the memoized group. Tapping the same stream again clears it.
+  const strips = React.useMemo(() => {
+    const out: Array<{ key: string; stream: string; mats: any[] }> = [];
+    (group as any).children.forEach((holder: any, i: number) => {
+      const q = quads[i];
+      out.push({ key: q.key, stream: q.stream, mats: holder.children.map((c: any) => c.material) });
+    });
+    return out;
+  }, [group, quads]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const tapped = STREAM_TAP.current; // tap detection lives in ZoneTapFallback (hitStream)
+      const highlighted = tapped ? highlightLegsForStream(ROUTE_LEGS, tapped) : new Set<string>();
+      for (const s of strips) {
+        const op = legOpacity(s.mats[0].opacity >= 0.9 ? 0.75 : 0.5, highlighted, `${s.key.split('-')[0]}->${s.key.split('-')[1]}`);
+        // keep the arrow brighter than the strip (ratio preserved from defaults)
+        s.mats[0].opacity = op;
+        s.mats[1].opacity = Math.min(1, op * 1.5);
+      }
+    }, 200);
+    return () => clearInterval(id);
+  }, [strips]);
+  useEffect(() => {
+    (window as any).__fpStrips = () => strips.map((st) => ({ key: st.key, stream: st.stream, op: st.mats[0].opacity })); // dev probe
+    return () => { delete (window as any).__fpStrips; };
+  }, [strips]);
+
   return <primitive object={group} />;
 }
 
@@ -1213,30 +1479,6 @@ function equipCardFor(id: string): { card: any | null; drafted: boolean } {
   return { card: null, drafted: false };
 }
 
-/** Equipment info popup (observation 3.0): tapping a BUILT node — or the left equipment
- *  pane's expand arrow — shows its card content in a compact overlay over the play area.
- *  Content = the same card copy as the guided step (stepCardView), minus the build button. */
-function EquipPopup() {
-  const id = EQUIP.current;
-  if (!id) return null;
-  const { card, drafted } = equipCardFor(id);
-  const view = stepCardView(card, 'card');
-  return (
-    <div id="equip-card">
-      <button className="ob-close" onClick={closeEquip} aria-label="Close">✕</button>
-      <div className="ob-step">Equipment · {id.replace(/_/g, ' ')}{drafted ? ' · DRAFT — pending approval' : ''}</div>
-      <b className="ob-title">{view.title}</b>
-      {view.body && <p>{view.body}</p>}
-      {view.stats.length > 0 && (
-        <table className="ob-stats">
-          <tbody>{view.stats.map(([k, v]) => <tr key={k}><td>{k}</td><td>{v}</td></tr>)}</tbody>
-        </table>
-      )}
-      {view.trivia && <div className="ob-trivia">{view.trivia}</div>}
-    </div>
-  );
-}
-
 // ---------- Left equipment pane (Yasser round-2 observation 3.0) ----------
 // The in-world tap popup proved unreliable, so discovery moves to a collapsible left panel:
 // every piece of equipment in the level is listed; tapping its ▾ expands the related info
@@ -1288,21 +1530,30 @@ function EquipPane() {
                     {!built && <span className="eq-lock">🔒</span>}
                     {e.drafted && <span className="eq-draft">DRAFT</span>}
                   </button>
-                  {isOpen && e.cardIds.map((cid) => {
-                    const { card, drafted } = equipCardFor(cid) as any;
-                    const view = stepCardView(card ?? (e.drafted ? DRAFTED_CARD[e.nodeId] : null), 'card');
+                  {isOpen && (() => {
+                    // S6.2: live cutaway card first for EAF/DRP (same view as the tap popup).
+                    const cut = liveCutaway(e.nodeId);
                     return (
-                      <div className="eq-card" key={cid}>
-                        {drafted && <div className="ob-step">DRAFT — pending Yasser approval</div>}
-                        <b>{view.title}</b>
-                        {view.body && <p>{view.body}</p>}
-                        {view.stats.length > 0 && (
-                          <table className="ob-stats"><tbody>{view.stats.map(([k, v]) => <tr key={k}><td>{k}</td><td>{v}</td></tr>)}</tbody></table>
-                        )}
-                        {view.trivia && <div className="ob-trivia">{view.trivia}</div>}
-                      </div>
+                      <>
+                        {cut && <div className="eq-card"><CutawayCard view={cut} /></div>}
+                        {e.cardIds.map((cid) => {
+                          const { card, drafted } = equipCardFor(cid) as any;
+                          const view = stepCardView(card ?? (e.drafted ? DRAFTED_CARD[e.nodeId] : null), 'card');
+                          return (
+                            <div className="eq-card" key={cid}>
+                              {drafted && <div className="ob-step">DRAFT — pending Yasser approval</div>}
+                              {!cut && <b>{view.title}</b>}
+                              {!cut && view.body && <p>{view.body}</p>}
+                              {view.stats.length > 0 && (
+                                <table className="ob-stats"><tbody>{view.stats.map(([k, v]) => <tr key={k}><td>{k}</td><td>{v}</td></tr>)}</tbody></table>
+                              )}
+                              {view.trivia && <div className="ob-trivia">{view.trivia}</div>}
+                            </div>
+                          );
+                        })}
+                      </>
                     );
-                  })}
+                  })()}
                 </div>
               );
             })}
@@ -1313,11 +1564,28 @@ function EquipPane() {
   );
 }
 
+// ---------- S6.1 mute toggle (the kit persists its own localStorage flag) ----------
+function MuteToggle() {
+  const [muted, setMuted] = useState(() => typeof localStorage !== 'undefined' && localStorage.getItem('steelx-mute') === '1');
+  return (
+    <button id="mute-toggle" aria-label={muted ? 'Unmute' : 'Mute'}
+      onClick={() => {
+        if (!AUDIO) AUDIO = createAudioKit();
+        const m = !AUDIO.muted();
+        AUDIO.setMuted(m);
+        setMuted(m);
+      }}>
+      {muted ? '🔇' : '🔊'}
+    </button>
+  );
+}
+
 // ---------- Scene ----------
 function Scene() {
   const [, setFlow] = useState(0); // re-render when the guided flow moves (slice visibility, park banner)
   useEffect(() => {
-    const bump = () => setFlow((n) => n + 1);
+    AUDIO = createAudioKit(); // S6.1: synth kit arms on first pointerdown (browser gesture rule)
+    const bump = () => { pumpAudioFromSlices(); setFlow((n) => n + 1); };
     window.addEventListener('steelx-tick', bump);
     window.addEventListener('steelx-onboard', bump);
     const unsub = subscribeSelect(bump); // equip popup opens/closes on tap -> re-render Scene
@@ -1374,8 +1642,11 @@ function Scene() {
         {SESSION.sliceBuildDone('slice4') && <Slice4 at={posOf('slice4')} />}
         {SESSION.sliceBuildDone('slice5') && <Slice5 at={posOf('slice5')} />}
         <StateRings />
+        <PlacementFx />
       </Canvas>
       <LabelLayer />
+      <div id="toast-stack" aria-live="polite" />
+      <MuteToggle />
       <EquipPane />
       <EquipPopup />
       <div id="hud"><b>SteelX — full plant (play home)</b><br /><small>{SESSION.onboard.clockRunning ? 'tap a zone for its live card · sim runs while you look around' : 'guided build — follow the step card in the panel'}</small></div>
@@ -1390,7 +1661,12 @@ function Scene() {
           state={SESSION.onboard}
           cardsById={ONBOARD_CARDS}
           onDismiss={() => { SESSION.dismissCard(); notifyOnboard(); }}
-          onBuild={() => { SESSION.confirmBuild(); window.dispatchEvent(new Event('steelx-tick')); notifyOnboard(); }}
+          onBuild={() => {
+            const nodeId = SESSION.confirmBuild(); // returns the placed node key (null if no build step)
+            if (nodeId) triggerPlacementFx(nodeId);  // S6.4: pop + dust + thud at the new node
+            AUDIO?.play('confirm');
+            window.dispatchEvent(new Event('steelx-tick')); notifyOnboard();
+          }}
         />
         <PlantHud session={SESSION} />
       </div>
@@ -1405,6 +1681,7 @@ createRoot(document.getElementById('root')!).render(<Scene />);
 (window as any).__steelxSelect = selectZone;
 (window as any).__steelxEquip = selectEquip;
 (window as any).__steelxSession = SESSION; // perf/quest probes (S0.4 baseline script) — read-only usage
+(window as any).__fpStreamTap = () => STREAM_TAP.current; // S6.3 probe: which stream is highlighted
 
 // S0.5 boot restore: a valid fullplant save resumes the campaign mid-game (onboarding
 // skipped to its saved step); missing/corrupt/old-schema saves fall through to a fresh
