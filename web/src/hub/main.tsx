@@ -200,7 +200,7 @@ function HubApp() {
             one that ticks (hub design), so neighbor zones render as static dioramas per
             the approved focus rule. Tap machine -> inspection card; tap ghost -> preview. */}
         <FactoryView
-          layout={loadJson(`${REPO}/content/layout/factory_layout_v1.json`)}
+          layout={layoutDoc}
           focusSlice={sliceId}
           simState={st}
         />
