@@ -146,11 +146,11 @@ function parseQuests(): any {
 
 export const SESSION = new GameSession(
   parseQuests(),
-  loadContentJson('C:/AI_LAB/SteelX/content/sequence/level1_draft.json'),
+  loadContentJson('content/sequence/level1_draft.json'),
 );
 /** Card copy for guided steps — single card file (§1.5). */
 export const ONBOARD_CARDS: Record<string, any> = Object.fromEntries(
-  (loadContentJson('C:/AI_LAB/SteelX/content/cards/cards_phase1_draft.json').items ?? []).map((c: any) => [c.id, c]),
+  (loadContentJson('content/cards/cards_phase1_draft.json').items ?? []).map((c: any) => [c.id, c]),
 );
 
 // ---------- shared selection (plain mutable ref; HUD + zones read it) ----------
