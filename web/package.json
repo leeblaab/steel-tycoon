@@ -4,6 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "dev:fullplant": "vite --config src/ports/fullplant/browser/vite.fullplant.config.ts --port 5178 --strictPort",
+    "build:fullplant": "vite build --config src/ports/fullplant/browser/vite.fullplant.config.ts",
     "test": "vitest run --root ."
   },
   "keywords": [],
