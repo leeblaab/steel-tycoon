@@ -10,7 +10,13 @@ const jsonModules = import.meta.glob('../../../{fixtures,content}/**/*.json', {
 }) as Record<string, unknown>;
 
 function contentModuleKey(path: string): string {
-  const normalized = path.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
+  if (path.startsWith('/') || /^[A-Za-z]:[\\/]/.test(path)) {
+    throw new Error(`loadContentJson: absolute paths are not allowed ('${path}')`);
+  }
+  if (path.includes('\\\\')) {
+    throw new Error(`loadContentJson: use forward slashes in repository-relative paths ('${path}')`);
+  }
+  const normalized = path.replace(/^\.\//, '');
   const parts = normalized.split('/');
   if (parts.some((part) => !part || part === '.' || part === '..')) {
     throw new Error(`loadContentJson: invalid repository-relative path '${path}'`);
