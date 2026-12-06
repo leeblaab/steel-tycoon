@@ -146,11 +146,11 @@ function parseQuests(): any {
 
 export const SESSION = new GameSession(
   parseQuests(),
-  loadContentJson('C:/AI_LAB/SteelX/content/sequence/level1_draft.json'),
+  loadContentJson('content/sequence/level1_draft.json'),
 );
 /** Card copy for guided steps — single card file (§1.5). */
 export const ONBOARD_CARDS: Record<string, any> = Object.fromEntries(
-  (loadContentJson('C:/AI_LAB/SteelX/content/cards/cards_phase1_draft.json').items ?? []).map((c: any) => [c.id, c]),
+  (loadContentJson('content/cards/cards_phase1_draft.json').items ?? []).map((c: any) => [c.id, c]),
 );
 
 // ---------- shared selection (plain mutable ref; HUD + zones read it) ----------
@@ -882,13 +882,20 @@ function Glb({ url, scale, pos }: { url: string; scale: number; pos: [number, nu
   return <primitive object={scaled ?? new THREE.Group()} position={[pos[0], pos[1] - minY, pos[2]]} />;
 }
 
-// asset URLs (same GLBs the slice scenes use — one shared set of models).
-// Absolute @fs URLs: root-relative '../' paths get collapsed by the browser and SPA-fallback to index.html.
-const SRC = '/@fs/C:/AI_LAB/SteelX/web/src/ports/';
-const S1 = `${SRC}slice1/browser/assets/`;
-const S3 = `${SRC}slice3/browser/assets/`;
-const S4 = `${SRC}slice4/browser/assets/`;
-const S5 = `${SRC}slice5/browser/assets/`;
+// Shared slice GLBs are resolved by Vite's asset pipeline. This avoids absolute
+// /@fs URLs tied to one developer checkout and gives production builds fingerprinted URLs.
+const MODEL_URLS = import.meta.glob('../../slice{1,3,4,5}/browser/assets/*.glb', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+
+function modelUrl(slice: 'slice1' | 'slice3' | 'slice4' | 'slice5', file: string): string {
+  const key = `../../${slice}/browser/assets/${file}`;
+  const url = MODEL_URLS[key];
+  if (!url) throw new Error(`Missing bundled GLB model: ${key}`);
+  return url;
+}
 
 // ---------- Locked-zone veil (contract clause 8: locked / under-construction / live) ----------
 function LockedVeil({ zone }: { zone: ZoneDef }) {
@@ -997,7 +1004,7 @@ function Slice1({ at }: { at: [number, number, number] }) {
         // arrival/departure). Green glow marks build-complete; invisible hit box keeps
         // it tappable (footprint generous, observation 3.3).
         <>
-          <Glb url={`${S1}jetty_pier.glb`} scale={1} pos={[-5, 0, 0]} />
+          <Glb url={modelUrl('slice1', 'jetty_pier.glb')} scale={1} pos={[-5, 0, 0]} />
           <BuiltGlow center={[-10, 0]} w={14} h={10} />
           <NodeHit nodeId="jetty" center={[-10.5, 0]} size={[12, 12]} />
         </>
@@ -1055,7 +1062,7 @@ function Slice3({ at }: { at: [number, number, number] }) {
   const driBufferBuilt = SESSION.builtNode('conv_dri_eaf');
   return (
     <group position={at}>
-      {drp && <Reveal built={drp}><Glb url={`${S3}drp_shaft.glb`} scale={1} pos={[-8, 0, 0]} /></Reveal>}
+      {drp && <Reveal built={drp}><Glb url={modelUrl('slice3', 'drp_shaft.glb')} scale={1} pos={[-8, 0, 0]} /></Reveal>}
       {drp && <>
       <mesh position={[-4, 0.35, 0]}><boxGeometry args={[3.0, 0.3, 1.2]} /><meshStandardMaterial color="#4a525c" metalness={0.5} roughness={0.5} /></mesh>
       <FlowPulse from={[-5.4, 0.7, 0]} to={[-1.2, 2.4, 0]} active={() => { const s = SESSION.stateOf('slice3') as any; return !!s && Array.isArray(s.buffer) && s.buffer.some((l: any) => l.usable_t > 0); }} color="#d9a13f" />
@@ -1089,7 +1096,7 @@ function EafHeatCycle() {
   const [gltf, setGltf] = useState<THREE.Group | null>(null);
   useEffect(() => {
     let alive = true;
-    new GLTFLoader().load(`${S4}eaf_hero.glb`, (g: { scene: THREE.Group }) => { if (alive) setGltf(g.scene); },
+    new GLTFLoader().load(modelUrl('slice4', 'eaf_hero.glb'), (g: { scene: THREE.Group }) => { if (alive) setGltf(g.scene); },
       undefined, (err: unknown) => console.error('EAF hero load failed:', err));
     return () => { alive = false; };
   }, []);
@@ -1224,7 +1231,7 @@ function CcmHero({ pos }: { pos: [number, number, number] }) {
   const [gltf, setGltf] = React.useState<any>(null);
   React.useEffect(() => {
     let alive = true;
-    new GLTFLoader().load(`${S4}ccm_hero.glb`, (g: { scene: THREE.Group }) => { if (alive) setGltf(g.scene); },
+    new GLTFLoader().load(modelUrl('slice4', 'ccm_hero.glb'), (g: { scene: THREE.Group }) => { if (alive) setGltf(g.scene); },
       undefined, (err: unknown) => console.error(`GLB load failed (ccm_hero):`, err));
     return () => { alive = false; };
   }, []);
@@ -1316,7 +1323,7 @@ function Slice4({ at }: { at: [number, number, number] }) {
   const yard4 = SESSION.builtNode('billet_yard');
   return (
     <group position={at}>
-      {feed && <Reveal built={feed}><Glb url={`${S4}feed.glb`} scale={4.5} pos={[-10, 0, 0]} /></Reveal>}
+      {feed && <Reveal built={feed}><Glb url={modelUrl('slice4', 'feed.glb')} scale={4.5} pos={[-10, 0, 0]} /></Reveal>}
       {eaf4 && <group position={[-5, 0, 0]}><EafHeatCycle /></group>}
       {/* S3.1: EAF feed interface gauges — scrap (rust) + DRI (silver) levels from the
           feed ledger; 200 t full-scale is a presentation design value (sme_pending). */}
@@ -1326,7 +1333,7 @@ function Slice4({ at }: { at: [number, number, number] }) {
         <FillGauge pos={[-1.3, 0.02, -1.6]} size={[0.5, 2.0, 0.5]} color={STREAM.dri} hookId="eaf_dri"
           frac={() => (SESSION.feedVisualSnapshot()?.state.registry.inventories['eaf_dri']?.usable_t ?? 0) / 200} />
       </>}
-      {lf && <Reveal built={lf}><Glb url={`${S4}lrf.glb`} scale={3} pos={[0, 0, 0]} /></Reveal>}
+      {lf && <Reveal built={lf}><Glb url={modelUrl('slice4', 'lrf.glb')} scale={3} pos={[0, 0, 0]} /></Reveal>}
       {cc && <><CcmHero pos={[5, 0, 0]} />
       <FlowPulse from={[-2.5, 0.8, 0]} to={[3.5, 0.8, 0]} active={() => !!(SESSION.stateOf('slice4') as any)?.ccm?.busy_ladle_id} color="#e07070" /></>}
       {/* billet yard gantry (same construction as slices' yards), compact here */}
@@ -1360,7 +1367,7 @@ function RebarMillFullplant({ pos }: { pos: [number, number, number] }) {
   const [gltf, setGltf] = React.useState<any>(null);
   React.useEffect(() => {
     let alive = true;
-    new GLTFLoader().load(`${S5}rebar_mill_hero.glb`, (g: { scene: THREE.Group }) => { if (alive) setGltf(g.scene); },
+    new GLTFLoader().load(modelUrl('slice5', 'rebar_mill_hero.glb'), (g: { scene: THREE.Group }) => { if (alive) setGltf(g.scene); },
       undefined, (err: unknown) => console.error(`GLB load failed (rebar_mill_hero):`, err));
     return () => { alive = false; };
   }, []);

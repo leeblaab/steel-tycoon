@@ -9,6 +9,9 @@ import { QuestPanel } from '../../../shared/quest_panel.tsx';
 import type { GameSession, Speed } from './session.ts';
 import { selectZone, subscribeSelect, SELECTED } from './main.tsx';
 import { TICK_MINUTES, NORMAL_TPS, FAST_MULTIPLIER } from './layout.ts';
+import { feedLedgerView } from '../../../shared/meltshop_feed.ts';
+import { ASSET_ORDER } from '../../../ops_domain3.ts';
+import { extractManagementKpis } from './management_kpis.ts';
 
 const { useEffect, useState } = React;
 
@@ -55,7 +58,9 @@ function kpiLines(session: GameSession, id: string): string[] {
 
 export function PlantHud({ session }: { session: GameSession }) {
   const [, setRender] = useState(0);
-  const [open, setOpen] = useState<Record<string, boolean>>({ quests: true, slice1: true, log: false });
+  const [open, setOpen] = useState<Record<string, boolean>>({ management: true, quests: true, slice1: true, log: false });
+  const [selectedAsset, setSelectedAsset] = useState<string>('eaf');
+  const [decisionMessage, setDecisionMessage] = useState<string>('');
   // Selection mirrors the shared SELECTED ref (3D tap OR accordion header).
   const selected = React.useSyncExternalStore(subscribeSelect, () => SELECTED.current);
   const rerender = () => setRender((r) => r + 1);
@@ -94,6 +99,40 @@ export function PlantHud({ session }: { session: GameSession }) {
   const setSpeed = (s: Speed) => { session.speed = s; rerender(); };
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
 
+  const s1 = session.stateOf('slice1') as any;
+  const s3 = session.stateOf('slice3') as any;
+  const s4 = session.stateOf('slice4') as any;
+  const s5 = session.stateOf('slice5') as any;
+  const feed = session.feed ? feedLedgerView(session.feed) : null;
+  // Strict, pure projection: source paths are checked against the TS engines and mirrors.
+  const kpis = s1 && s3 && s4 && s5 ? extractManagementKpis(s1, s3, s4, s5) : null;
+
+  // Constraint diagnosis is a projection of live engine counters and inventories only.
+  // It deliberately reports evidence + a suggested inspection target, never fabricates a
+  // production loss estimate or mutates the simulation.
+  const constraints: Array<{ level: 'critical' | 'watch'; area: string; evidence: string; action: string }> = [];
+  if (s1?.congestion_flag || (s1?.unload_blocked_t ?? 0) > 0 || (s1?.upstream_blocked_t ?? 0) > 0) {
+    constraints.push({ level: 'critical', area: 'Jetty / raw-material handling', evidence: s1?.congestion_flag ? 'Congestion flag is active.' : `${fmt(s1?.unload_blocked_t ?? 0)} t unloading blocked · ${fmt(s1?.upstream_blocked_t ?? 0)} t upstream blocked.`, action: 'Inspect berth queue, crane availability and yard capacity.' });
+  }
+  if (s3 && (s3.drp_tripped_until > s3.tick || (s3.heats?.[Math.max(0, (s3.heats?.length ?? 0) - 1)]?.status === 'skipped'))) {
+    constraints.push({ level: 'critical', area: 'DRP / DRI supply', evidence: s3.drp_tripped_until > s3.tick ? `DRP trip active until tick ${s3.drp_tripped_until}.` : 'Latest EAF heat was skipped because the DRI buffer was short.', action: 'Inspect DRP availability and DRI buffer before prioritising the meltshop.' });
+  }
+  if (s4?.counters && (s4.counters.charge_wait_ticks > 0 || s4.counters.ladle_wait_ticks > 0 || s4.counters.caster_wait_ticks > 0 || s4.counters.heats_starved > 0)) {
+    const c = s4.counters;
+    constraints.push({ level: c.heats_starved > 0 ? 'critical' : 'watch', area: 'Meltshop flow', evidence: `Charge waits ${c.charge_wait_ticks} · ladle waits ${c.ladle_wait_ticks} · caster waits ${c.caster_wait_ticks} · starved heats ${c.heats_starved}.`, action: 'Compare EAF, LRF and caster queues to find where work is accumulating.' });
+  }
+  if (s5?.counters && (s5.counters.mill_starved_ticks > 0 || s5.counters.mill_wait_ticks > 0)) {
+    constraints.push({ level: s5.counters.mill_starved_ticks > 0 ? 'critical' : 'watch', area: 'Rolling mill', evidence: `Mill starved ticks ${s5.counters.mill_starved_ticks} · batches waiting ${s5.counters.mill_wait_ticks}.`, action: 'Check billet availability and the mill schedule before increasing upstream output.' });
+  }
+
+  const applyManagementDecision = (verb: 'stop' | 'start' | 'schedule_maintenance' | 'overtime', target = selectedAsset, arg?: number) => {
+    session.applyDecisionToSlice1(verb, target, arg);
+    const decisions = (session.stateOf('slice1') as any)?.decisions ?? [];
+    const latest = decisions[decisions.length - 1];
+    setDecisionMessage(latest?.message ?? 'Decision submitted.');
+    rerender();
+  };
+
   const progress = session.questProgress();
   const activeQuest = session.tracker.definitions().find((d) => !d.optional && progress[d.id]?.status === 'active');
   const note = activeQuest ? `Active: ${activeQuest.title} — ${activeQuest.goal}` : null;
@@ -112,6 +151,37 @@ export function PlantHud({ session }: { session: GameSession }) {
           ))}
         </div>
       </div>
+      <Accordion title="Management desk" open={!!open.management} onToggle={() => toggle('management')}>
+        <div className="mgmt-kpis">
+          <div><small>RAW YARD</small><b>{kpis ? fmt(kpis.rawYardT) : '—'} t</b></div>
+          <div><small>DRI BUFFER</small><b>{kpis ? fmt(kpis.driBufferT) : '—'} t</b></div>
+          <div><small>BILLET YARD</small><b>{kpis ? fmt(kpis.billetYardT) : '—'} t</b></div>
+          <div><small>FINISHED YARD</small><b>{kpis ? fmt(kpis.finishedYardT) : '—'} t</b></div>
+        </div>
+        <div className="mgmt-section-title">BOTTLENECK SIGNALS</div>
+        {constraints.length === 0 ? <div className="learn mgmt-clear">No active bottleneck signal in the available live counters. Keep monitoring inventory and wait-time trends.</div> : constraints.map((item, i) => (
+          <div className={`mgmt-constraint ${item.level}`} key={item.area}>
+            <div className="mgmt-constraint-head"><b>{item.area}</b><span>{item.level === 'critical' ? 'ACTION' : 'WATCH'}</span></div>
+            <p>{item.evidence}</p><small>{item.action}</small>
+          </div>
+        ))}
+        {feed ? <div className="mgmt-feedline">MELTSHOP FEED · Scrap {fmt(feed.eaf_scrap_t)} t · DRI {fmt(feed.eaf_dri_t)} t · In transit {fmt(feed.in_transit_t)} t</div> : null}
+        <div className="mgmt-section-title">OPERATING DECISIONS</div>
+        <p className="mgmt-help">These controls call the existing Slice 1 decision engine. The engine validates each action and records its consequences; this panel does not bypass simulation rules. Wait/starvation counters are accumulated evidence, not proof that a constraint is active on this exact tick.</p>
+        <label className="mgmt-label" htmlFor="mgmt-asset">Equipment</label>
+        <select id="mgmt-asset" value={selectedAsset} onChange={(e) => setSelectedAsset(e.target.value)}>
+          {ASSET_ORDER.map((asset) => <option key={asset} value={asset}>{asset.replace(/_/g, ' ').toUpperCase()}</option>)}
+        </select>
+        <div className="row mgmt-actions">
+          <button onClick={() => applyManagementDecision(s1?.running?.[selectedAsset] ? 'stop' : 'start')} disabled={!s1}>
+            {s1?.running?.[selectedAsset] ? 'Stop asset' : 'Start asset'}
+          </button>
+          <button onClick={() => applyManagementDecision('schedule_maintenance', selectedAsset, (s1?.day ?? 0) + 1)} disabled={!s1}>Plan PM tomorrow</button>
+        </div>
+        <button className="mgmt-overtime" onClick={() => applyManagementDecision('overtime', 'plant', 1)} disabled={!s1}>Apply 1 day overtime</button>
+        <div className="mgmt-risk-note">Overtime increases breakdown risk now and creates an equal-length crew recovery period afterwards. Preventive maintenance queues an outage.</div>
+        {decisionMessage ? <div className="mgmt-feedback" role="status">{decisionMessage}</div> : null}
+      </Accordion>
       <Accordion title="Quests" open={!!open.quests} onToggle={() => toggle('quests')}>
         <QuestPanel defs={session.tracker.definitions()} progress={progress} simState={session.stateOf(activeQuest?.slice ?? 'slice1') as any} note={note} />
       </Accordion>

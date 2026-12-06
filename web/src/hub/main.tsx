@@ -30,25 +30,8 @@ import { DecidePanel } from './decide_panel.tsx';
 import { applyDecision } from '../ports/slice1/slice1_decide.ts';
 import { ASSET_ORDER } from '../ops_domain3.ts';
 import { PlacementPanel } from './placement_panel.tsx';
+import { loadContentJson } from './content_json.ts';
 
-const REPO = 'C:/AI_LAB/SteelX';
-
-// Raw content JSON is inlined by catalog.ts's vite glob; re-expose it for the layout manifest.
-// NOTE: with this Vite version `import: 'default'` yields the module namespace object, not
-// the raw string — unwrap `.default` (the previous hub build predates this behavior).
-const jsonModules = import.meta.glob('../../../{fixtures,content}/**/*.json', {
-  eager: true,
-  query: '?raw',
-  import: 'default',
-}) as Record<string, unknown>;
-
-function loadJson(path: string): any {
-  const rel = `../../../${path.slice(REPO.length + 1)}`;
-  const raw = jsonModules[rel];
-  const text = typeof raw === 'string' ? raw : (raw as any)?.default;
-  if (typeof text !== 'string') throw new Error(`loadJson: no raw text for ${rel} (got ${typeof raw})`);
-  return JSON.parse(text);
-}
 
 const TICK_MS = 140; // fixed logical tick rate (mid-point of the five slices' 120–160 ms idiom)
 const SAVE_SLOT = 'main'; // v1 single-slot hub save (multi-slot is a schema-supported later step)
@@ -106,7 +89,7 @@ function HubApp() {
   // never UI clicks. The tracker lives outside the loop so switching slices never resets
   // quest progress; save/load carries its progress map (§13 Phase 2 coverage).
   const QUEST_STALL_TICKS = 60; // §6.5 window: ~8.4 s of no measurable progress at 140 ms/tick
-  const questsDoc = useMemo(() => loadJson(`${REPO}/content/quests.json`), []);
+  const questsDoc = useMemo(() => loadContentJson('content/quests.json'), []);
   const questTracker = useMemo(() => {
     const t = new QuestTracker(loadLevelQuests(questsDoc, 'level_1'));
     if (startup.resumedState !== null) {
@@ -124,7 +107,7 @@ function HubApp() {
   // the active slice's loop. Pre-placed machines are declared pre-built starter state.
   // Construction progress persists via GameSave.construction (§13 coverage). Build
   // durations are sme_pending.
-  const layoutDoc = useMemo(() => loadJson(`${REPO}/content/layout/factory_layout_v1.json`), []);
+  const layoutDoc = useMemo(() => loadContentJson('content/layout/factory_layout_v1.json'), []);
 
   const [saveNote, setSaveNote] = useState<string | null>(
     startup.resumeError !== null
@@ -217,7 +200,7 @@ function HubApp() {
             one that ticks (hub design), so neighbor zones render as static dioramas per
             the approved focus rule. Tap machine -> inspection card; tap ghost -> preview. */}
         <FactoryView
-          layout={loadJson(`${REPO}/content/layout/factory_layout_v1.json`)}
+          layout={layoutDoc}
           focusSlice={sliceId}
           simState={st}
         />
