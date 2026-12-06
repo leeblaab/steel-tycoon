@@ -143,6 +143,30 @@
       #toast-stack .toast { box-shadow: 0 8px 24px rgba(0,0,0,.3); backdrop-filter: blur(10px); }
       #viewnav .vn:hover { background: rgba(255,157,63,.18); border-color: rgba(255,157,63,.65); }
       #eqpane, #panel, #equip-card { scrollbar-color: #536477 transparent; scrollbar-width: thin; }
+      /* Management desk: a compact control-room layer over live simulation evidence. */
+      #panel .mgmt-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 2px 0 12px; }
+      #panel .mgmt-kpis > div { min-width: 0; padding: 8px 9px; border: 1px solid var(--steel-line); border-radius: 7px; background: linear-gradient(145deg, rgba(36,51,66,.82), rgba(19,28,38,.9)); }
+      #panel .mgmt-kpis small { display: block; color: #8298ad; font-size: 9px; letter-spacing: .1em; font-weight: 700; }
+      #panel .mgmt-kpis b { display: block; margin-top: 3px; color: #e8eef5; font-size: 16px; font-variant-numeric: tabular-nums; }
+      #panel .mgmt-section-title { margin: 12px 0 6px; color: #91a8be; font-size: 10px; font-weight: 800; letter-spacing: .13em; }
+      #panel .mgmt-constraint { margin: 6px 0; padding: 9px 10px; border: 1px solid var(--steel-line); border-left: 3px solid #d29a4b; border-radius: 7px; background: rgba(31,41,51,.76); }
+      #panel .mgmt-constraint.critical { border-left-color: #ff8a52; background: linear-gradient(110deg, rgba(75,43,32,.28), rgba(24,34,45,.82) 58%); }
+      #panel .mgmt-constraint.watch { border-left-color: #e1b65d; }
+      #panel .mgmt-constraint-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      #panel .mgmt-constraint-head b { color: #e4ebf2; font-size: 12px; }
+      #panel .mgmt-constraint-head span { flex: none; color: #ffb06d; font-size: 9px; font-weight: 800; letter-spacing: .1em; }
+      #panel .mgmt-constraint p { margin: 6px 0 4px; color: #d0d9e2; line-height: 1.4; }
+      #panel .mgmt-constraint small, #panel .mgmt-risk-note { display: block; color: #8fa3b8; line-height: 1.4; font-size: 11px; }
+      #panel .mgmt-clear { margin-bottom: 8px; }
+      #panel .mgmt-feedline { margin: 8px 0; padding: 7px 8px; border-radius: 6px; background: rgba(42,62,70,.38); color: #a9c8c5; font-size: 11px; line-height: 1.45; }
+      #panel .mgmt-help { margin: 4px 0 8px; color: #8fa3b8; font-size: 11px; line-height: 1.45; }
+      #panel .mgmt-label { display: block; margin: 6px 0 4px; color: #9fb0c3; font-size: 11px; }
+      #panel #mgmt-asset { box-sizing: border-box; width: 100%; padding: 7px 9px; border: 1px solid #465566; border-radius: 6px; background: #172330; color: #e5edf5; font: inherit; }
+      #panel .mgmt-actions { display: grid; grid-template-columns: 1fr 1fr; margin: 7px 0 6px; }
+      #panel .mgmt-actions button, #panel .mgmt-overtime { min-height: 34px; padding: 7px 8px; font-size: 11px; }
+      #panel .mgmt-overtime { width: 100%; border-color: rgba(255,157,63,.45); color: #ffc18a; background: rgba(83,54,31,.34); }
+      #panel button:disabled { opacity: .42; cursor: not-allowed; }
+      #panel .mgmt-feedback { margin-top: 8px; padding: 8px 9px; border: 1px solid rgba(89,230,160,.28); border-radius: 6px; color: #a9e8c8; background: rgba(34,83,62,.22); font-size: 11px; line-height: 1.4; }
       @media (max-width: 900px) {
         #panel { width: min(320px, 42vw); padding: 12px; }
         #eqpane { max-width: 34vw; }
