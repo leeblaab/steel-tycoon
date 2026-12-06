@@ -279,7 +279,19 @@ end goal; desktop/browser for now. No-rush iterative cadence, one Go-gated micro
     KTX2 conversion; Poly Haven CC0 already credited in THIRD_PARTY.md.
   - **S6 sensory verdict PENDING** (audio + juice + cutaways are Yasser's to judge).
 - **PUSH PENDING:** local `master` is **ahead of origin by 2** (`06767c3`, `9af6b21`) —
-  offline all of 23.11; push when back online.
+  offline all of 23.11; push when back online. *(Cleared: pushed 06.12, remote master =
+  merge `8b8df5a`.)*
+- **EXTERNAL PASS MERGED (06.12):** PR #1 `codex/stability-visual-pass-01` (ChatGPT/Codex)
+  merged to master via `--no-ff` after the full verification gate at `d2007b8` (suite
+  39/332, build:fullplant + dist/basis OK, prod-preview asset probe 19/19, dev boot clean,
+  decision buttons + live KPIs exercised). What it brought: all absolute `C:/AI_LAB` paths
+  gone from web/src (portability), `setTranscoderPath` BASE_URL fix (latent master bug —
+  `/basis/` broke under relative base), management-desk HUD + `management_kpis.ts` pure
+  projection with loud-failure tests, `dev:fullplant`/`build:fullplant` scripts. Yasser's
+  sensory verdict: "okay improvement… overall look is okay (improved)" — keep. Remote branch
+  deleted; PR #1 MERGED. Logged for the perf pass (NOT merge blockers): HUD flicker +
+  animation lag noticed during play — pre-existing render-loop behavior, branch touched no
+  scene code.
 
 ## The game as it plays today
 Fullplant app (`web/src/ports/fullplant`, dev port 5178 via `start_digital_twin_v2.bat` —
@@ -299,8 +311,9 @@ EAF/LF/CCM, slice5 mills); each is a pure tick engine with a Python mirror + par
 - Unknown values are asked, never invented.
 
 ## Verified facts (measured, not remembered — re-measure if in doubt)
-- Test suite: `cd web && npx vitest run --root .` → **37 files / 322 tests green** (re-measured
-  23.11 after Stage 6 S6.1–S6.4 commit `9af6b21`; +1 file / +14 tests stage6_pure).
+- Test suite: `cd web && npx vitest run --root .` → **39 files / 332 tests green** (re-measured
+  06.12 on master after PR #1 merge `8b8df5a`; +2 files / +10 tests from the codex pass).
+  (Prev: 37/322 at `9af6b21`, 23.11.)
 - Fresh-clone gate passed at S0.1 (stranger's clone builds and plays step 1).
 - Remote master head: S1.3 hero-swap commit (20.11) — in sync after push; `git log -1` for hash.
 - S1.3 perf (headless SwiftShader, relative deltas only): GLB download 16.5 MB, tris/frame 6.8k,
