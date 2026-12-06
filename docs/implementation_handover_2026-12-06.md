@@ -25,7 +25,8 @@ The branch deliberately does **not** replace the simulation, change production f
   - KTX2 transcoder path remains `/basis/`, served from the fullplant app's `public/basis` directory.
 
 - `web/src/hub/content_json.ts`
-  - Removed the hard-coded `C:/AI_LAB/SteelX` repository root.
+- `web/src/hub/catalog.ts` and `web/src/hub/catalog.ts`
+  - Removed the hard-coded `C:/AI_LAB/SteelX` repository root from both the onboarding loader and the catalog/fixture loader. Both now resolve validated repository-relative `content/` and `fixtures/` paths.
   - Content loader now accepts repository-relative paths under `content/` or `fixtures/`, normalizes Windows separators, rejects traversal, and reports missing/invalid bundled JSON more clearly.
   - Quest document loading now uses `content/quests.json`.
 
