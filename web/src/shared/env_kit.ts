@@ -3,9 +3,10 @@
 // consumer keeps its flat-color fallback until a texture resolves (same "load then swap"
 // pattern as GlbModel). Rule 5 safe: textures are static art assets, not projections.
 //
-// KTX2Loader + the basis transcoder already ship in three/examples/jsm (recon 23.11);
-// the transcoder path is served from node_modules via /@fs exactly like the GLB assets.
-// three ships no @types in this repo (main.tsx does the same escape hatch) — untyped.
+// Resolve assets through Vite's asset pipeline. This emits fingerprinted URLs for both
+// dev and production builds instead of relying on a developer-specific Windows /@fs path.
+// The glob is deliberately scoped to the two known asset folders so unrelated files are
+// not pulled into the browser bundle.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 import * as THREE from 'three';
 // @ts-ignore untyped three/examples (repo convention: vite build + vitest gate, no tsc pass)
@@ -13,17 +14,31 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 // @ts-ignore untyped three/examples
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 
-const ASSETS = '/@fs/C:/AI_LAB/SteelX/web/src/shared/assets/';
-export const TEX_DIR = `${ASSETS}textures/`;
-export const HDRI_URL = `${ASSETS}hdri/kloofendal.hdr`;
+const ASSET_URLS = import.meta.glob('./assets/{textures,hdri}/*', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+
+function assetUrl(path: string): string {
+  const url = ASSET_URLS[path];
+  if (!url) throw new Error(`Missing bundled environment asset: ${path}`);
+  return url;
+}
+
+function textureUrl(fileName: string): string {
+  return assetUrl(`./assets/textures/${fileName}`);
+}
+
+export const HDRI_URL = assetUrl('./assets/hdri/kloofendal.hdr');
 
 let ktx2Loader: KTX2Loader | null = null;
 
 /** One shared KTX2Loader (transcoder wasm fetched once per renderer). */
 export function getKtx2Loader(renderer: THREE.WebGLRenderer): KTX2Loader {
   if (!ktx2Loader) {
-    // Vite dev serves this from the app root's public/ dir (node_modules sits outside the
-    // fs allow list; /@fs for it is refused). vite build copies public/ into dist/ as-is.
+    // The transcoder is served from the fullplant app-root public/ directory. Keeping this
+    // URL root-relative is intentional: vite.fullplant.config.ts sets that app root.
     ktx2Loader = new KTX2Loader()
       .setTranscoderPath('/basis/')
       .detectSupport(renderer);
@@ -73,11 +88,11 @@ export function applyPbrSet(
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  loader.load(`${TEX_DIR}${setName}_diff.ktx2`, (t: THREE.Texture) => { maps.map = tune(t as THREE.Texture, true); finish(); },
+  loader.load(textureUrl(`${setName}_diff.ktx2`), (t: THREE.Texture) => { maps.map = tune(t as THREE.Texture, true); finish(); },
     undefined, () => console.warn(`KTX2 load failed: ${setName}_diff`));
-  loader.load(`${TEX_DIR}${setName}_nor.ktx2`, (t) => { maps.normalMap = tune(t as THREE.Texture, false); finish(); },
+  loader.load(textureUrl(`${setName}_nor.ktx2`), (t) => { maps.normalMap = tune(t as THREE.Texture, false); finish(); },
     undefined, () => console.warn(`KTX2 load failed: ${setName}_nor`));
-  loader.load(`${TEX_DIR}${setName}_arm.ktx2`, (t) => {
+  loader.load(textureUrl(`${setName}_arm.ktx2`), (t) => {
     const arm = tune(t as THREE.Texture, false);
     maps.roughnessMap = arm;
     maps.metalnessMap = arm; // same texture; material samples G/B channels
