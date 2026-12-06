@@ -20,7 +20,7 @@ const jsonModules = import.meta.glob('../../../{fixtures,content}/**/*.json', {
 }) as Record<string, unknown>;
 
 function loadJson(path: string): any {
-  const normalized = path.replace(/\\\\/g, '/').replace(/^\\.\\//, '').replace(/^\\/+/, '');
+  const normalized = path.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
   const parts = normalized.split('/');
   if (parts.some((part) => !part || part === '.' || part === '..')) {
     throw new Error(`loadJson: invalid repository-relative path '${path}'`);
