@@ -111,7 +111,7 @@ export function PlantHud({ session }: { session: GameSession }) {
   if (s1?.congestion_flag || (s1?.unload_blocked_t ?? 0) > 0 || (s1?.upstream_blocked_t ?? 0) > 0) {
     constraints.push({ level: 'critical', area: 'Jetty / raw-material handling', evidence: s1?.congestion_flag ? 'Congestion flag is active.' : `${fmt(s1?.unload_blocked_t ?? 0)} t unloading blocked · ${fmt(s1?.upstream_blocked_t ?? 0)} t upstream blocked.`, action: 'Inspect berth queue, crane availability and yard capacity.' });
   }
-  if (s3 && (s3.drp_tripped_until > s3.tick || (s3.heats?.at(-1)?.status === 'skipped'))) {
+  if (s3 && (s3.drp_tripped_until > s3.tick || (s3.heats?.[Math.max(0, (s3.heats?.length ?? 0) - 1)]?.status === 'skipped'))) {
     constraints.push({ level: 'critical', area: 'DRP / DRI supply', evidence: s3.drp_tripped_until > s3.tick ? `DRP trip active until tick ${s3.drp_tripped_until}.` : 'Latest EAF heat was skipped because the DRI buffer was short.', action: 'Inspect DRP availability and DRI buffer before prioritising the meltshop.' });
   }
   if (s4?.counters && (s4.counters.charge_wait_ticks > 0 || s4.counters.ladle_wait_ticks > 0 || s4.counters.caster_wait_ticks > 0 || s4.counters.heats_starved > 0)) {
