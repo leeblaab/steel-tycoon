@@ -31,6 +31,7 @@ The branch deliberately does **not** replace the simulation, change production f
 
 - `web/src/ports/fullplant/browser/main.tsx`
   - Updated onboarding sequence and card JSON references to repository-relative paths.
+  - Replaced the remaining absolute Windows `/@fs/C:/AI_LAB/SteelX/web/src/ports/` model prefix with a Vite glob for the shared slice GLB assets (jetty, DRP shaft, EAF, CCM, feed, LRF and rebar mill).
 
 - `web/package.json`
   - Added `npm run dev:fullplant` and `npm run build:fullplant` scripts.
@@ -91,10 +92,11 @@ Then verify:
 1. Fresh launch works without any `C:/AI_LAB/SteelX` path dependency.
 2. `content/quests.json`, onboarding sequence JSON and onboarding card JSON resolve.
 3. KTX2 textures, HDRI and `/basis/basis_transcoder.js` + `/basis/basis_transcoder.wasm` load without 404s.
-4. The plant renders and the original onboarding/build flow still works.
-5. Management desk KPI values update as the simulation advances.
-6. Bottleneck diagnoses appear only when their corresponding live signals are present.
-7. Stop/start, preventive-maintenance and overtime actions show the engine's success or rejection message and preserve expected simulation consequences.
+4. GLB model requests resolve to Vite-emitted URLs and all referenced models load (jetty, DRP shaft, EAF, CCM, feed, LRF and rebar mill).
+5. The plant renders and the original onboarding/build flow still works.
+6. Management desk KPI values update as the simulation advances.
+7. Bottleneck diagnoses appear only when their corresponding live signals are present.
+8. Stop/start, preventive-maintenance and overtime actions show the engine's success or rejection message and preserve expected simulation consequences.
 8. Desktop and narrow-screen layouts remain usable; check for panel overlap with the 3D controls.
 9. Existing save/load and parity tests remain green.
 
