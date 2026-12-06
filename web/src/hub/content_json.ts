@@ -13,7 +13,7 @@ function contentModuleKey(path: string): string {
   if (path.startsWith('/') || /^[A-Za-z]:[\\/]/.test(path)) {
     throw new Error(`loadContentJson: absolute paths are not allowed ('${path}')`);
   }
-  if (path.includes('\\\\')) {
+  if (path.includes('\\')) {
     throw new Error(`loadContentJson: use forward slashes in repository-relative paths ('${path}')`);
   }
   const normalized = path.replace(/^\.\//, '');
