@@ -155,7 +155,7 @@ export function PlantHud({ session }: { session: GameSession }) {
           <div><small>BILLET YARD</small><b>{fmt(s4?.billet_yard_t ?? 0)} t</b></div>
           <div><small>FINISHED YARD</small><b>{fmt(s5?.product_yard_t ?? 0)} t</b></div>
         </div>
-        <div className="mgmt-section-title">BOTTLENECK DIAGNOSIS</div>
+        <div className="mgmt-section-title">BOTTLENECK SIGNALS</div>
         {constraints.length === 0 ? <div className="learn mgmt-clear">No active bottleneck signal in the available live counters. Keep monitoring inventory and wait-time trends.</div> : constraints.map((item, i) => (
           <div className={`mgmt-constraint ${item.level}`} key={item.area}>
             <div className="mgmt-constraint-head"><b>{item.area}</b><span>{item.level === 'critical' ? 'ACTION' : 'WATCH'}</span></div>
@@ -163,8 +163,8 @@ export function PlantHud({ session }: { session: GameSession }) {
           </div>
         ))}
         {feed ? <div className="mgmt-feedline">MELTSHOP FEED · Scrap {fmt(feed.eaf_scrap_t)} t · DRI {fmt(feed.eaf_dri_t)} t · In transit {fmt(feed.in_transit_t)} t</div> : null}
-        <div className="mgmt-section-title">OPERATING PRIORITIES</div>
-        <p className="mgmt-help">These controls call the existing Slice 1 decision engine. The engine validates each action and records its consequences; this panel does not bypass simulation rules.</p>
+        <div className="mgmt-section-title">OPERATING DECISIONS</div>
+        <p className="mgmt-help">These controls call the existing Slice 1 decision engine. The engine validates each action and records its consequences; this panel does not bypass simulation rules. Wait/starvation counters are accumulated evidence, not proof that a constraint is active on this exact tick.</p>
         <label className="mgmt-label" htmlFor="mgmt-asset">Equipment</label>
         <select id="mgmt-asset" value={selectedAsset} onChange={(e) => setSelectedAsset(e.target.value)}>
           {ASSET_ORDER.map((asset) => <option key={asset} value={asset}>{asset.replace(/_/g, ' ').toUpperCase()}</option>)}
