@@ -2,10 +2,13 @@
 // AND TS sim vs the Python mirror run (stdout-parsed), plus balance residuals at
 // key ticks 19/30/66 and tick 120. Run with: npx tsx src/ports/slice4/browser/verify_sim.ts
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { runSlice4, extractEventTicks, EXPECTED_OUTPUTS, KEY_TICKS, SCENARIO, NEGATIVE_CONTROLS } from './sim.js';
 
-const REPO = process.env.STEELX_REPO ?? 'C:/AI_LAB/SteelX';
+// This Node-only verifier runs from web/ by default; STEELX_REPO remains an explicit override.
+const REPO = process.env.STEELX_REPO ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..');
 const fxPath = `${REPO}/fixtures/slice4/s4_eaf_lrf_ccm_billet_seed11_120.json`;
 const fixture = JSON.parse(readFileSync(fxPath, 'utf-8'));
 const expected = fixture.expected_outputs;
