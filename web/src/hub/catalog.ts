@@ -11,8 +11,6 @@ import type { AdapterRegistration } from '../shared/inventory_registry.ts';
 import type { HubSliceModule } from './tickloop.ts';
 import { seedSlice3, seedSlice4, seedSlice5 } from './scenario_seed.ts';
 
-const REPO = 'C:/AI_LAB/SteelX';
-
 // Fixtures/content JSON inlined into the browser build (vite glob, raw text).
 // Keys are relative to this file, e.g. '../../../fixtures/slice3/...json'.
 const jsonModules = import.meta.glob('../../../{fixtures,content}/**/*.json', {
@@ -22,11 +20,23 @@ const jsonModules = import.meta.glob('../../../{fixtures,content}/**/*.json', {
 }) as Record<string, unknown>;
 
 function loadJson(path: string): any {
-  const rel = `../../../${path.slice(REPO.length + 1)}`;
-  const raw = jsonModules[rel];
+  const normalized = path.replace(/\\\\/g, '/').replace(/^\\.\\//, '').replace(/^\\/+/, '');
+  const parts = normalized.split('/');
+  if (parts.some((part) => !part || part === '.' || part === '..')) {
+    throw new Error(`loadJson: invalid repository-relative path '${path}'`);
+  }
+  if (parts[0] !== 'content' && parts[0] !== 'fixtures') {
+    throw new Error(`loadJson: path must start with content/ or fixtures/ ('${path}')`);
+  }
+  const key = `../../../${normalized}`;
+  const raw = jsonModules[key];
   const text = typeof raw === 'string' ? raw : (raw as any)?.default;
-  if (typeof text !== 'string') throw new Error(`loadJson: no raw text for ${rel} (got ${typeof raw})`);
-  return JSON.parse(text);
+  if (typeof text !== 'string') throw new Error(`loadJson: no bundled JSON for ${key} (got ${typeof raw})`);
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new Error(`loadJson: invalid JSON in ${path}: ${String(error)}`);
+  }
 }
 
 export interface CatalogEntry {
@@ -42,11 +52,11 @@ export interface CatalogEntry {
 }
 
 export function buildCatalog(): CatalogEntry[] {
-  const fx3 = loadJson(`${REPO}/fixtures/slice3/s3_dri_buffer_scenario_seed11_120.json`) as s3.S3Fixture;
-  const fx4 = loadJson(`${REPO}/fixtures/slice4/s4_eaf_lrf_ccm_billet_seed11_120.json`) as s4.Slice4Fixture;
-  const fx5 = loadJson(`${REPO}/fixtures/slice5/s5_billet_rebar_dispatch_orders_seed11_120.json`) as s5.Slice5Fixture;
-  const tiers = s4.loadScrapTiers(loadJson(`${REPO}/content/scrap/scrap_tiers.json`));
-  const priceMid = s5.loadPriceMid(loadJson(`${REPO}/content/prices/price_ladder_draft.json`));
+  const fx3 = loadJson('fixtures/slice3/s3_dri_buffer_scenario_seed11_120.json') as s3.S3Fixture;
+  const fx4 = loadJson('fixtures/slice4/s4_eaf_lrf_ccm_billet_seed11_120.json') as s4.Slice4Fixture;
+  const fx5 = loadJson('fixtures/slice5/s5_billet_rebar_dispatch_orders_seed11_120.json') as s5.Slice5Fixture;
+  const tiers = s4.loadScrapTiers(loadJson('content/scrap/scrap_tiers.json'));
+  const priceMid = s5.loadPriceMid(loadJson('content/prices/price_ladder_draft.json'));
 
   return [
     {
@@ -59,7 +69,7 @@ export function buildCatalog(): CatalogEntry[] {
         advance: (st) => advanceSlice1HubStateV2(st),
       },
       adapter: slice1Adapter(),
-      fixture: loadJson(`${REPO}/fixtures/operations_domain3/d3_slice1_berth_bottleneck_seed11_120.json`),
+      fixture: loadJson('fixtures/operations_domain3/d3_slice1_berth_bottleneck_seed11_120.json'),
       cardTitle: 'Why does a berth jam the whole yard?',
       cardBody:
         'A ship unloads onto the same yard the crane dispatches from. When the yard fills, unloading blocks (unload_blocked), the next ship refuses at the berth (berth_blocked) and starts burning demurrage days — a throughput problem showing up as money.',
