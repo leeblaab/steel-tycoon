@@ -37,10 +37,10 @@ let ktx2Loader: KTX2Loader | null = null;
 /** One shared KTX2Loader (transcoder wasm fetched once per renderer). */
 export function getKtx2Loader(renderer: THREE.WebGLRenderer): KTX2Loader {
   if (!ktx2Loader) {
-    // The transcoder is served from the fullplant app-root public/ directory. Keeping this
-    // URL root-relative is intentional: vite.fullplant.config.ts sets that app root.
+    // The transcoder is served from the fullplant app-root public/ directory. Prefixing with
+    // Vite's BASE_URL keeps the path aligned with the configured deployment base.
     ktx2Loader = new KTX2Loader()
-      .setTranscoderPath('/basis/')
+      .setTranscoderPath(`${import.meta.env.BASE_URL}basis/`)
       .detectSupport(renderer);
   }
   return ktx2Loader;
