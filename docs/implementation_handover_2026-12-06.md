@@ -32,9 +32,9 @@
 
 3. `web/src/ports/slice4/browser/verify_sim.ts`
    - Kept the explicit `STEELX_REPO` override for callers with a custom checkout path.
-   - Replaced the hardcoded Windows fallback with a path derived from `import.meta.url`, resolving five directory levels from this script back to the repository root.
+   - Replaced the hardcoded Windows fallback with `resolve(process.cwd(), '..')`. The verifier is documented to run from `web/`, so this resolves to the repository root without relying on `import.meta` in the CommonJS package context.
    - This is a Node-side script, not a Vite asset glob.
-   - Evidence: imports at lines 4–6 and root resolution at `web/src/ports/slice4/browser/verify_sim.ts:11`.
+   - Evidence: Node path import at line 5 and root resolution at `web/src/ports/slice4/browser/verify_sim.ts:10`.
    - Hermes must run the script from the documented working directory and also test the environment-variable override.
 
 ### C2 — One owner for loader validation
