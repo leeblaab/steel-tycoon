@@ -11,6 +11,7 @@ import { selectZone, subscribeSelect, SELECTED } from './main.tsx';
 import { TICK_MINUTES, NORMAL_TPS, FAST_MULTIPLIER } from './layout.ts';
 import { feedLedgerView } from '../../../shared/meltshop_feed.ts';
 import { ASSET_ORDER } from '../../../ops_domain3.ts';
+import { extractManagementKpis } from './management_kpis.ts';
 
 const { useEffect, useState } = React;
 
@@ -103,6 +104,8 @@ export function PlantHud({ session }: { session: GameSession }) {
   const s4 = session.stateOf('slice4') as any;
   const s5 = session.stateOf('slice5') as any;
   const feed = session.feed ? feedLedgerView(session.feed) : null;
+  // Strict, pure projection: source paths are checked against the TS engines and mirrors.
+  const kpis = s1 && s3 && s4 && s5 ? extractManagementKpis(s1, s3, s4, s5) : null;
 
   // Constraint diagnosis is a projection of live engine counters and inventories only.
   // It deliberately reports evidence + a suggested inspection target, never fabricates a
@@ -150,10 +153,10 @@ export function PlantHud({ session }: { session: GameSession }) {
       </div>
       <Accordion title="Management desk" open={!!open.management} onToggle={() => toggle('management')}>
         <div className="mgmt-kpis">
-          <div><small>RAW YARD</small><b>{fmt(s1?.yard_stock_t ?? 0)} t</b></div>
-          <div><small>DRI BUFFER</small><b>{fmt(s3?.buffer?.reduce((a: number, l: any) => a + l.usable_t, 0) ?? 0)} t</b></div>
-          <div><small>BILLET YARD</small><b>{fmt(s4?.billet_yard_t ?? 0)} t</b></div>
-          <div><small>FINISHED YARD</small><b>{fmt(s5?.product_yard_t ?? 0)} t</b></div>
+          <div><small>RAW YARD</small><b>{kpis ? fmt(kpis.rawYardT) : '—'} t</b></div>
+          <div><small>DRI BUFFER</small><b>{kpis ? fmt(kpis.driBufferT) : '—'} t</b></div>
+          <div><small>BILLET YARD</small><b>{kpis ? fmt(kpis.billetYardT) : '—'} t</b></div>
+          <div><small>FINISHED YARD</small><b>{kpis ? fmt(kpis.finishedYardT) : '—'} t</b></div>
         </div>
         <div className="mgmt-section-title">BOTTLENECK SIGNALS</div>
         {constraints.length === 0 ? <div className="learn mgmt-clear">No active bottleneck signal in the available live counters. Keep monitoring inventory and wait-time trends.</div> : constraints.map((item, i) => (
