@@ -1,171 +1,181 @@
-# Steel Tycoon — implementation handover
+# Steel Tycoon — implementation handover (Hermes review v2)
+
+**Authored chat-only via GitHub plugin. Never built, never test-run, never browser-tested — all claims pending Hermes verification gate.**
 
 **Date:** 2026-12-06  
 **Branch:** `codex/stability-visual-pass-01`  
 **Pull request:** [#1 — Stability + visual polish pass 01](https://github.com/leeblaab/steel-tycoon/pull/1)  
-**Target:** `master` (unchanged; PR remains draft)
+**Target:** `master` (unchanged; PR must remain draft)
 
-## Purpose
+## Working contract
 
-This branch is a contained stability and management-interface pass. It is not the major 3D industrial-environment transformation. The next phase should be planned and rendered locally by Hermes, after this branch passes the verification gate.
+- All edits in this handover are on `codex/stability-visual-pass-01`.
+- Do not merge, retarget, or push to `master`.
+- This is a source-editing pass only. No npm install, build, tests, dev server or browser session was run here.
+- All runtime, visual and build claims are pending Hermes verification.
+- No simulation engine behavior, Python mirror, parity logic, production formula, save schema or progression rule was intentionally changed.
+- Management UI is a pure projection of state. It must not invent tonnage, estimate losses or mutate simulation state.
+- Sensory/styling acceptance belongs to Yasser and remains pending.
 
-The current work aims to:
-1. Make the full-plant build less dependent on one developer's Windows checkout.
-2. Give the player a readable management desk with live inventory snapshots.
-3. Surface production-chain constraint signals and expose real operating decisions already supported by the Slice 1 decision engine.
-4. Preserve the existing parity engines, ledger checks, save/load behavior and quest progression.
+## Hermes v2 corrections applied
 
-## Branch status and safety
+### C1 — Remaining machine-specific path consumers
 
-- PR #1 is open, **draft**, and targets `master`.
-- The branch is `codex/stability-visual-pass-01`.
-- `master` has not been modified by this work.
-- The branch has not been locally built or browser-tested in this session.
-- Do not merge until the verification checklist below is completed.
+1. `web/src/hub/main.tsx`
+   - Removed the `C:/AI_LAB/SteelX` repository constant and its private `loadJson` glob consumer.
+   - Imported the shared `loadContentJson` and changed quest/layout reads to repository-relative keys.
+   - Evidence: import at `web/src/hub/main.tsx:33`; quest JSON at line 92; layout JSON at line 110.
 
-## Changes in the branch
+2. `web/src/ports/fullplant/browser/equip_index.ts`
+   - Changed the sequence reference to `loadContentJson('content/sequence/level1_draft.json')`.
+   - Evidence: `web/src/ports/fullplant/browser/equip_index.ts:30`.
 
-### Portability / asset loading
+3. `web/src/ports/slice4/browser/verify_sim.ts`
+   - Kept the explicit `STEELX_REPO` override for callers with a custom checkout path.
+   - Replaced the hardcoded Windows fallback with a path derived from `import.meta.url`, resolving five directory levels from this script back to the repository root.
+   - This is a Node-side script, not a Vite asset glob.
+   - Evidence: imports at lines 4–6 and root resolution at `web/src/ports/slice4/browser/verify_sim.ts:11`.
+   - Hermes must run the script from the documented working directory and also test the environment-variable override.
 
-- `web/src/shared/env_kit.ts`
-  - Replaced machine-specific KTX2/HDRI `/@fs/C:/AI_LAB/SteelX/...` URLs with Vite URL imports via `import.meta.glob`.
-  - The KTX2 transcoder remains at `/basis/`; verify both JS and WASM requests in dev and production preview.
+### C2 — One owner for loader validation
 
-- `web/src/hub/content_json.ts`
-  - Replaced the absolute checkout root with validated repository-relative `content/` and `fixtures/` JSON keys.
-  - Normalizes Windows separators and rejects traversal / unsupported roots.
+- `web/src/hub/catalog.ts:15` now imports `loadContentJson` from `content_json.ts`.
+- The duplicate glob, path normalization, root validation and JSON parsing block was removed from `catalog.ts`.
+- The shared implementation is `web/src/hub/content_json.ts:12-42`.
+- The shared loader accepts repository-relative `content/` and `fixtures/` paths, rejects traversal, absolute paths and backslash separators, and reports missing/invalid JSON.
+- Note: backslash paths are now deliberately rejected rather than normalized. All callers should use forward-slash repository-relative keys.
 
-- `web/src/hub/catalog.ts`
-  - Applied the same repository-relative JSON loading approach to catalog fixtures and content.
-  - This is a separate loader from `content_json.ts`; verify both paths through a fresh boot.
+### C3 — Loader tests added
 
-- `web/src/ports/fullplant/browser/main.tsx`
-  - Changed onboarding JSON references to repository-relative paths.
-  - Replaced the remaining absolute Windows GLB prefix with Vite URL imports for shared slice assets (jetty, DRP shaft, EAF, CCM, feed, LRF and rebar mill).
+Test files added (names only; Hermes measures actual suite count):
 
-- `web/package.json`
-  - Added `dev:fullplant` and `build:fullplant` scripts.
+- `web/tests/content_json.test.ts`
+  - `content/` and `fixtures/` roots
+  - traversal, absolute path, wrong root and Windows/backslash rejection
+  - parses `content/quests.json` and the seed-11 / 120-tick Slice 3 fixture
 
-### HUD / management presentation
+- `web/tests/management_kpis.test.ts`
+  - advances seeded catalog engine states for 120 ticks
+  - asserts every management KPI projection resolves to a finite number
+  - checks that a missing KPI field throws rather than silently displaying zero
 
-- `web/src/ports/fullplant/browser/index.html`
-  - Improved HUD contrast, hierarchy, focus/hover feedback, scrollbars and responsive positioning.
-  - Added styles for KPI tiles, constraint signals and decision feedback.
-  - Added reduced-motion handling.
-  - This is HUD polish only; it is not a replacement of the factory's 3D scene.
+The test files were authored but **not run**. Do not report a test count from this handover. Hermes owns the baseline comparison (37 files / 322 tests, as supplied in the v2 review) and must report the measured total.
 
-- `web/src/ports/fullplant/browser/hud.tsx`
-  - Added management desk KPIs: raw yard, DRI buffer, billet yard and finished-product yard.
-  - Added evidence-based signals for raw-material handling, DRP/DRI supply, meltshop waits/starvation and rolling-mill waits/starvation.
-  - Added meltshop feed inventory display when that chain exists.
-  - Added controls for asset stop/start, preventive-maintenance scheduling and one day of overtime, wired to `GameSession.applyDecisionToSlice1` / the existing Slice 1 decision engine.
-  - Renamed the panel sections to **Bottleneck Signals** and **Operating Decisions**. The controls are not a production-priority scheduler.
+### C4 — KTX2 transcoder URL reasoning
 
-## Important functional boundaries
+Files read:
+- `web/src/ports/fullplant/browser/vite.fullplant.config.ts:7` sets Vite `root` to the directory containing that config: `web/src/ports/fullplant/browser`.
+- The config does not set a custom `base`; Vite's default `BASE_URL` is therefore `/`.
+- Vite's default `publicDir` is `public` relative to the configured app root. The relevant source assets are under `web/src/ports/fullplant/browser/public/basis/`, not merely `web/public/basis/`.
+- `web/src/shared/env_kit.ts:43` now uses `setTranscoderPath(`${import.meta.env.BASE_URL}basis/`)`.
 
-1. **No plant-wide scheduling system has been implemented.** The current buttons operate only through the Slice 1 decision API. They do not schedule EAF heats, DRP output, ladles, caster sequences, billet allocation or rolling-mill orders.
-2. **Bottleneck signals are not yet a predictive diagnosis engine.** Some values are instantaneous (for example a congestion flag or active trip); wait/starvation counters are accumulated evidence. A historical counter greater than zero does not prove the constraint is active on the current tick. Do not label accumulated evidence as current lost tonnes.
-3. **No production rules were intentionally changed.** No changes were intended to production formulas, parity, economy, save/load schema, progression or quest rules.
-4. **The 3D environment is not transformed yet.** Existing models/layout remain the basis. The next visual phase is a separate, larger scene-building task for Hermes.
+**Hermes must confirm that production build emits `dist/basis/basis_transcoder.js` and `dist/basis/basis_transcoder.wasm`, and that dev + preview requests resolve to those files rather than falling through to the SPA index.** The source tree contains the JS and WASM assets, but this handover does not claim Vite copied or served them.
 
-## Verification gate — do not skip
+### C5 — JavaScript compatibility / commit hygiene
 
-Run from the repository's `web/` directory:
+- The repository tree has no `web/tsconfig.json`; the package scripts identify Vitest and Vite build as the actual gates. Do not infer a TypeScript target from a missing tsconfig.
+- The diagnosis code uses plain indexed array access (for example, `decisions[decisions.length - 1]` in `web/src/ports/fullplant/browser/hud.tsx`) rather than `.at(-1)`.
+- No additional compatibility churn was introduced.
+- The three historical commits named in the review (`4418209`, `a885459`, `3a5aa29`) remain in the branch history. I did **not** rewrite them: this chat GitHub file-edit path cannot perform a safe local interactive rebase while guaranteeing the repository-local git identity requirement. If Hermes still requires those three commits squashed, do that locally on this branch with the repo's configured identity, preserving all later commits and the current tree. Do not squash unrelated work into one catch-all commit.
+
+### C6 — Management KPI field paths checked against TS engines and Python mirrors
+
+The fullplant session's catalog uses the shared simulation modules, so the relevant sources are the shared TS engines, not only the standalone browser demo replays.
+
+Confirmed paths:
+
+| HUD value | TS source evidence | Python mirror evidence |
+|---|---|---|
+| Slice 1 raw yard: `s1.yard_stock_t` | `web/src/ops_domain3.ts:25-50` — `OpsState` root field | `mirror/operations_domain3_mirror.py:230` |
+| Slice 3 DRI lots: `s3.buffer[].usable_t` | `web/src/ports/slice3/shared/slice3_sim.ts:76-105` — `DriLot.usable_t`, `SimState.buffer` | `mirror/slice3_mirror.py:87-88` — root `buffer` list of lot records |
+| Slice 4 billet yard: `s4.billet_yard_t` | `web/src/ports/slice4/shared/slice4_sim.ts:115-125` — `Slice4State` root | `mirror/slice4_mirror.py:87` |
+| Slice 4 waits/starvation: `s4.counters.charge_wait_ticks`, `ladle_wait_ticks`, `caster_wait_ticks`, `heats_starved` | `web/src/ports/slice4/shared/slice4_sim.ts:99-113` — `Counters` nested under `Slice4State.counters` | `mirror/slice4_mirror.py:87-99` |
+| Slice 5 finished yard: `s5.product_yard_t` | `web/src/ports/slice5/shared/slice5_sim.ts:104-115` — `Slice5State` root | `mirror/slice5_mirror.py:100` |
+| Slice 5 mill signals: `s5.counters.mill_starved_ticks`, `mill_wait_ticks` | `web/src/ports/slice5/shared/slice5_sim.ts:85-99` — nested `Counters` | `mirror/slice5_mirror.py:114-115` |
+
+No substitute field names were invented. The listed KPI fields exist in the shared TS state declarations and corresponding Python mirror state. The source review does not establish runtime availability at every onboarding stage; the HUD renders an em dash until all four engine states are present.
+
+Implementation:
+- Added `web/src/ports/fullplant/browser/management_kpis.ts` with pure `extractManagementKpis()`.
+- The helper rejects missing/non-finite paths rather than defaulting to zero.
+- `web/src/ports/fullplant/browser/hud.tsx:108` uses this helper for the four inventory tiles.
+- The helper also projects the exact wait/starvation counters used by the constraint panel tests.
+- `web/tests/management_kpis.test.ts` advances catalog states for 120 ticks and asserts all paths are finite.
+
+No engine fields or engine behavior were changed. The test and live HUD projection remain pending Hermes execution.
+
+### C7 — Decision engine surface unchanged
+
+- `web/src/ports/fullplant/browser/hud.tsx:128` still calls only `session.applyDecisionToSlice1(verb, target, arg)`.
+- The session method delegates to the existing Slice 1 `applyDecision` engine path, which validates and records accepted/rejected decisions.
+- No new verbs, multipliers, slice3/4/5 decision controls or bypass paths were added.
+- The dashboard must continue to label these as Slice 1 operating decisions, not plant-wide production scheduling.
+
+## Verification gate — Hermes owns execution
+
+Run from `web/` on a fresh checkout of this branch:
 
 ```bash
-npm install
-npm test
+npx vitest run --root .
 npm run build:fullplant
-npm run dev:fullplant
 ```
 
-Then launch the fullplant app and verify:
+Then:
 
-### A. Clean boot and portable paths
-- Start from a clean checkout on this branch, not the original developer-specific working directory.
-- Confirm there are no runtime references to `C:/AI_LAB/SteelX` or `/@fs/C:/AI_LAB/SteelX`.
-- Confirm `content/quests.json`, onboarding sequence JSON, onboarding cards, catalog content and fixture JSON all resolve.
-- Confirm malformed/missing JSON fails with a useful message rather than silently substituting data.
+1. Compare measured test files and test count with the supplied 37 / 322 baseline. Report exact totals and failures.
+2. Confirm `dist/basis/basis_transcoder.js` and `dist/basis/basis_transcoder.wasm` exist.
+3. Inspect emitted fingerprinted GLB/KTX2/HDRI URLs and confirm all referenced models/textures are included.
+4. Probe both JSON loader consumers in dev and production preview. Check network responses, not just status 200: missing JS/WASM must not receive the SPA HTML fallback.
+5. Exercise equipment index and hub quests/layout JSON from a clean checkout.
+6. Inspect browser console, failed requests, management KPIs and decision feedback.
+7. Confirm save/restore, parity, quest progression, ledger closure and camera/selection behavior.
+8. Capture screenshots at desktop and narrow/mobile sizes. Yasser provides the sensory verdict.
 
-### B. 3D assets and renderer
-- Confirm all referenced GLBs resolve and render: jetty pier, DRP shaft, EAF, CCM, feed, LRF and rebar mill.
-- Confirm KTX2 textures and HDRI resolve in both dev and production build/preview.
-- Confirm `/basis/basis_transcoder.js` and `/basis/basis_transcoder.wasm` return successfully (no 404).
-- Confirm the plant canvas, camera controls, shadows, labels, selection and onboarding/build sequence still work.
+## Existing scope and limitations
 
-### C. Management desk
-- Check raw yard, DRI, billet and finished-yard values against the corresponding live session state.
-- Check that the feed line appears only after the feed chain exists and displays scrap, DRI and in-transit values correctly.
-- Exercise stop/start, preventive maintenance and overtime. Confirm the engine records the decision and displays its actual acceptance/rejection message.
-- Advance enough simulation time to observe consequences. Check that rejected decisions do not appear as successful actions.
-- Confirm the UI makes clear that these controls are Slice 1 decisions only.
+- Management desk is a read-only projection of engine state plus existing Slice 1 decision controls.
+- Bottleneck indicators combine instantaneous state flags and cumulative counters. Cumulative counters are historical evidence, not proof of an active constraint at the current tick.
+- No plant-wide production-priority scheduler exists in this pass.
+- No major 3D industrial-environment rebuild has been done. This branch retains the existing plant layout and equipment models.
+- HUD visual quality is pending Yasser's sensory verdict.
 
-### D. Bottleneck evidence
-- Exercise or load states that produce raw-yard congestion, DRP trip / skipped heat, meltshop waits/starvation and mill waits/starvation.
-- Verify each displayed number against its source state.
-- Distinguish instantaneous flags from accumulated counters in the wording and severity. Do not interpret cumulative counters as current active constraints.
-- Confirm the no-signal state is readable and does not imply the plant is guaranteed bottleneck-free.
+## Hermes next phase — separate visual proposal after the gate
 
-### E. Regression and layout
-- Confirm save/restore, ledger closure, parity tests and quest progression still pass.
-- Inspect desktop and narrow/mobile layouts; check panel overlap with camera controls and the canvas.
-- Capture screenshots of the management desk, at least one bottleneck state, and the 3D plant at desktop and mobile sizes.
-- Record browser console errors and failed network requests.
+Once this branch passes the technical gate, propose a separate 3D industrial-environment phase (preferably its own branch/PR). Map the physical process chain first:
 
-## Findings from this remote source review (not runtime validation)
+raw-material berth and stockyard → conveyors / handling → DRP → EAF / LRF / CCM → billet yard → reheating / rolling → finished-product storage and dispatch.
 
-- The HUD's operating decision handler reads the latest Slice 1 decision record after invoking the existing decision API; verify that this record is created for both accepted and rejected actions.
-- The current diagnosis uses both instantaneous state flags and cumulative counters. Treat counter-based findings as historical/recurring evidence until a proper rolling-window or current-state diagnostic model is designed.
-- The GLB, KTX2/HDRI and JSON paths rely on exact Vite glob keys. A successful TypeScript parse alone is not enough; the build and browser network panel are required.
-- The app uses a separate fullplant Vite config rooted under `web/src/ports/fullplant/browser`; run the supplied scripts rather than assuming the default Vite root.
-- This review did not execute npm, Vitest, Vite, Playwright or a browser. No build/test result is being claimed.
+Then stage the scene work around coherent site scale, terrain, roads/rail, sheds, platforms, utilities, cranes, stockpiles, believable lighting/materials, restrained machine motion, legible camera framing and performance budgets. Modulus and Captain of Industry are visual references for composition/readability, not templates to copy.
 
-## Recommended next phase for Hermes
+Do not invent plant-wide scheduling controls in the UI. Design that feature only after an engine-backed decision contract is specified and the Python mirror-first / TS parity workflow is followed.
 
-After the verification gate is green, create a separate visual implementation plan (and preferably a separate feature branch/PR) for the major industrial scene transformation.
-
-### Visual direction
-Aim for a coherent, legible steelworks rather than a collection of isolated equipment models. Use Modulus / Captain of Industry as references for composition and readability, while retaining a distinctive steel-production identity.
-
-Priorities:
-1. Establish consistent site scale, terrain, roads, rail, plant boundaries and clear spatial hierarchy.
-2. Connect the process physically: raw-material berth and stockyard → handling/conveyors → DRP → EAF/LRF/CCM → billet yard → reheating/rolling → finished-product storage and dispatch.
-3. Add industrial structures and supporting infrastructure: sheds, platforms, pipe racks, utilities, substations, cooling systems, dust extraction, cranes and material-handling vehicles.
-4. Use believable material palettes, lighting, atmospheric depth, decals and ground treatment without sacrificing readability.
-5. Add restrained life: conveyor motion, crane/vehicle movement, smoke/steam where justified, indicator lights and production-state feedback.
-6. Preserve interaction clarity: clickable zones, camera framing, selection, onboarding ghosts, labels and HUD must remain usable.
-7. Profile performance at realistic camera distances. Prefer instancing, shared materials, LODs and controlled shadow budgets over simply increasing polygon count.
-
-### Gameplay follow-on
-- Design a real constraint chain: **source → buffer → consuming process → downstream consequence**.
-- Define whether each signal is instantaneous, rolling-window or cumulative; show its time basis in the UI.
-- Design a plant-wide priority/scheduling contract with authoritative engine support before adding UI controls. UI must never pretend to control a process that the simulation does not support.
-- Make management choices consequential but auditable: show what changed, when it takes effect, expected trade-offs and the actual measured result.
-- Add a controlled scenario/tutorial that teaches the player to diagnose and relieve a bottleneck.
-
-## Suggested Hermes handoff prompt
+## Handoff prompt
 
 ```text
-Review PR #1 on branch codex/stability-visual-pass-01.
-Read docs/implementation_handover_2026-12-06.md first.
+Continue on codex/stability-visual-pass-01 only. Do not merge, do not touch master.
 
-Do not merge yet. Do not modify master.
+Read docs/implementation_handover_2026-12-06.md.
 
-1. Run npm install, npm test and npm run build:fullplant from web/.
-2. Launch the fullplant app locally. Verify all JSON, GLB, KTX2, HDRI and /basis/ assets.
-3. Inspect the browser console and network panel; fix actual failures on this branch.
-4. Verify management KPIs against session state.
-5. Test stop/start, preventive maintenance and overtime, including rejected decisions and downstream consequences.
-6. Validate bottleneck signals and explicitly distinguish instantaneous flags from accumulated counters.
-7. Check save/restore, parity, quests, desktop and mobile layouts.
-8. Capture screenshots and report exact commands, pass/fail results, errors fixed and remaining risks.
+The chat-only source pass has made C1-C4 and C6 changes and added two test files. Everything remains pending Hermes verification.
 
-Do not change production formulas, parity behavior, save/load schema or quest progression without explicit approval.
+1. Run npx vitest run --root . from web/.
+2. Run npm run build:fullplant.
+3. Confirm dist/basis/basis_transcoder.js and .wasm exist; probe actual dev/preview responses.
+4. Inspect all GLB/KTX2/HDRI URLs and both content loader paths from a clean checkout.
+5. Check the new loader tests and 120-tick management KPI projection tests.
+6. Validate HUD state values, decision acceptance/rejection feedback, save/restore, parity and quest behavior.
+7. Report exact measured test counts, command output, browser errors, screenshots and remaining risks.
 
-After this PR is verified, propose a separate 3D industrial-environment phase. Do not start a wholesale scene rebuild until you have profiled the current scene, mapped the process layout and agreed a staged implementation plan.
-Recommend merge only if all gates pass.
+Do not change engine behavior, mirrors, parity rules, production formulas, save schema or quest progression in this pass.
+
+If the three historical compatibility commits still need squashing, perform a local history cleanup on this branch only, preserving the repo-local git identity and all later changes. Do not rewrite master.
+
+Keep PR #1 draft. No merge recommendation until the gate is green and Yasser has reviewed the visuals.
 ```
 
 ## Branch / merge policy
 
-This work remains isolated on `codex/stability-visual-pass-01`. Keep PR #1 in draft until Hermes completes local verification. Yasser can then decide to merge, request changes or close the PR. Nothing in this handover authorizes a merge.
+Branch: `codex/stability-visual-pass-01`  
+PR: [#1](https://github.com/leeblaab/steel-tycoon/pull/1)
+
+Keep PR #1 open and draft. `master` remains untouched. Hermes verifies; Yasser decides whether to merge, request changes, split the PR or close it.
