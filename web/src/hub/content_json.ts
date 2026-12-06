@@ -1,9 +1,7 @@
-// Hub content-JSON loader (extracted from catalog.ts's glob so ports outside
-// src/hub — e.g. ports/fullplant/browser — can reuse it; import.meta.glob patterns are
-// rooted at the FILE that declares them, so a deep port dir cannot reach ../../content).
-// Same keys/semantics as catalog.ts: paths relative to THIS file (3 levels under src).
-
-const REPO = 'C:/AI_LAB/SteelX';
+// Hub content-JSON loader. import.meta.glob patterns are rooted at this file,
+// so ports outside src/hub reuse this module rather than trying to glob from a deep port.
+// Paths passed to loadContentJson are repository-relative (for example
+// "content/sequence/level1_draft.json"), never absolute developer-machine paths.
 
 const jsonModules = import.meta.glob('../../../{fixtures,content}/**/*.json', {
   eager: true,
@@ -11,14 +9,32 @@ const jsonModules = import.meta.glob('../../../{fixtures,content}/**/*.json', {
   import: 'default',
 }) as Record<string, unknown>;
 
+function contentModuleKey(path: string): string {
+  const normalized = path.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
+  const parts = normalized.split('/');
+  if (parts.some((part) => !part || part === '.' || part === '..')) {
+    throw new Error(`loadContentJson: invalid repository-relative path '${path}'`);
+  }
+  if (parts[0] !== 'content' && parts[0] !== 'fixtures') {
+    throw new Error(`loadContentJson: path must start with content/ or fixtures/ ('${path}')`);
+  }
+  return `../../../${normalized}`;
+}
+
 export function loadContentJson(path: string): any {
-  const rel = `../../../${path.slice(REPO.length + 1)}`;
-  const raw = jsonModules[rel];
+  const key = contentModuleKey(path);
+  const raw = jsonModules[key];
   const text = typeof raw === 'string' ? raw : (raw as any)?.default;
-  if (typeof text !== 'string') throw new Error(`loadContentJson: no raw text for ${rel} (got ${typeof raw})`);
-  return JSON.parse(text);
+  if (typeof text !== 'string') {
+    throw new Error(`loadContentJson: no bundled JSON for ${key} (got ${typeof raw})`);
+  }
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new Error(`loadContentJson: invalid JSON in ${path}: ${String(error)}`);
+  }
 }
 
 export function loadHubQuestsDoc(): any {
-  return loadContentJson(`${REPO}/content/quests.json`);
+  return loadContentJson('content/quests.json');
 }
