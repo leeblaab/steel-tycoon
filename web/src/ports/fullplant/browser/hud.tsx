@@ -103,7 +103,6 @@ export function PlantHud({ session }: { session: GameSession }) {
   const s4 = session.stateOf('slice4') as any;
   const s5 = session.stateOf('slice5') as any;
   const feed = session.feed ? feedLedgerView(session.feed) : null;
-  const plantDayNow = Math.floor((session.tick * TICK_MINUTES) / 1440) + 1;
 
   // Constraint diagnosis is a projection of live engine counters and inventories only.
   // It deliberately reports evidence + a suggested inspection target, never fabricates a
