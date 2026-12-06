@@ -52,3 +52,6 @@ content/_vendor/cc0/*
 
 # agent planner/auditor pipeline (transient)
 inbox/
+
+# Internal working notes (audits, handoffs, review drafts) — never publish to the public repo
+docs/_local/
