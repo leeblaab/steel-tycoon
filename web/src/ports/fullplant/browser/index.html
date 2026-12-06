@@ -108,6 +108,62 @@
       @keyframes fx-shake { 0%,100% { transform: none; } 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
       /* S6.1 mute toggle */
       #mute-toggle { position: absolute; top: 12px; right: 12px; z-index: 8; background: rgba(23,32,42,.9); border: 1px solid #2a3038; border-radius: 8px; padding: 6px 10px; font-size: 15px; cursor: pointer; color: #cfd6e0; }
+
+      /* Focused presentation pass: improve hierarchy without changing the game layout. */
+      :root { color-scheme: dark; --steel-panel: rgba(16, 23, 32, .88); --steel-line: rgba(126, 151, 177, .2); --steel-accent: #ff9d3f; }
+      #panel { box-sizing: border-box; width: 340px; background: linear-gradient(160deg, rgba(22, 31, 42, .96), rgba(13, 19, 27, .94)); border-left-color: var(--steel-line); box-shadow: -16px 0 36px rgba(0,0,0,.2); }
+      #panel h1 { letter-spacing: .035em; }
+      #panel h2 { letter-spacing: .055em; text-transform: uppercase; }
+      #panel .fp-score, #panel .fp-acc, #panel .learn, #onboard-card, .fp-card, .steelx-quest-panel section {
+        border-color: var(--steel-line);
+        box-shadow: 0 5px 16px rgba(0,0,0,.12);
+      }
+      #panel .fp-score { background: linear-gradient(135deg, rgba(34,48,63,.82), rgba(21,30,41,.82)); }
+      #panel .fp-acc { background: rgba(22,31,42,.78); overflow: hidden; }
+      #panel .fp-acc-head { transition: background-color .16s ease, color .16s ease; }
+      #panel .fp-acc-head:hover, #eqpane .eq-head:hover { background: rgba(143,179,217,.09); color: #f1f5fa; }
+      #panel button, #viewctl button, #eqpane button, #eqpane-collapsed button, #viewnav .vn, #mute-toggle {
+        transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+      }
+      #panel button:hover, #viewctl button:hover, #eqpane button:hover, #eqpane-collapsed button:hover, #mute-toggle:hover {
+        border-color: rgba(255,157,63,.72);
+      }
+      #panel button:focus-visible, #viewctl button:focus-visible, #eqpane button:focus-visible,
+      #eqpane-collapsed button:focus-visible, #viewnav .vn:focus-visible, #mute-toggle:focus-visible {
+        outline: 2px solid #ffb66f;
+        outline-offset: 2px;
+      }
+      #onboard-card { background: linear-gradient(145deg, rgba(43,35,27,.94), rgba(23,32,42,.96) 58%); }
+      .fp-card { background: linear-gradient(145deg, rgba(30,43,57,.96), rgba(20,29,39,.96)); }
+      #eqpane { box-sizing: border-box; background: var(--steel-panel); border-color: var(--steel-line); box-shadow: 0 12px 32px rgba(0,0,0,.25); backdrop-filter: blur(12px); }
+      #equip-card { box-sizing: border-box; background: rgba(19,28,38,.97); border-color: rgba(255,157,63,.48); box-shadow: 0 14px 38px rgba(0,0,0,.32); backdrop-filter: blur(12px); }
+      #mute-toggle { background: rgba(19,28,38,.92); border-color: var(--steel-line); }
+      .blabel { background: rgba(12,18,25,.9); border-color: rgba(143,163,184,.25); box-shadow: 0 3px 12px rgba(0,0,0,.24); }
+      .zlabel { background: rgba(12,18,25,.78); border-color: rgba(143,163,184,.18); }
+      #toast-stack .toast { box-shadow: 0 8px 24px rgba(0,0,0,.3); backdrop-filter: blur(10px); }
+      #viewnav .vn:hover { background: rgba(255,157,63,.18); border-color: rgba(255,157,63,.65); }
+      #eqpane, #panel, #equip-card { scrollbar-color: #536477 transparent; scrollbar-width: thin; }
+      @media (max-width: 900px) {
+        #panel { width: min(320px, 42vw); padding: 12px; }
+        #eqpane { max-width: 34vw; }
+        #equip-card { width: min(320px, 42vw); }
+        .blabel { font-size: 12px; padding: 3px 7px; }
+      }
+      @media (max-width: 640px) {
+        #panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 42vh; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); border-left: 0; border-top: 1px solid var(--steel-line); box-shadow: 0 -12px 30px rgba(0,0,0,.28); }
+        #panel h1 { font-size: 14px; }
+        #panel h2 { margin-top: 10px; }
+        #eqpane { top: 52px; bottom: auto; left: 8px; width: min(270px, calc(100vw - 16px)); max-width: none; max-height: 42vh; }
+        #eqpane-collapsed { left: 8px; bottom: calc(42vh + 12px); }
+        #equip-card { left: 8px; bottom: calc(42vh + 12px); width: min(320px, calc(100vw - 16px)); max-height: 34vh; }
+        #viewnav { left: 8px; bottom: calc(42vh + 12px); }
+        #viewctl { right: 8px; bottom: calc(42vh + 12px); }
+        #mute-toggle { top: 8px; right: 8px; }
+        #toast-stack { bottom: calc(42vh + 12px); max-width: calc(100vw - 24px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+      }
     </style>
   </head>
   <body>
