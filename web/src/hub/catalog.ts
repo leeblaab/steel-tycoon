@@ -11,33 +11,10 @@ import type { AdapterRegistration } from '../shared/inventory_registry.ts';
 import type { HubSliceModule } from './tickloop.ts';
 import { seedSlice3, seedSlice4, seedSlice5 } from './scenario_seed.ts';
 
-// Fixtures/content JSON inlined into the browser build (vite glob, raw text).
-// Keys are relative to this file, e.g. '../../../fixtures/slice3/...json'.
-const jsonModules = import.meta.glob('../../../{fixtures,content}/**/*.json', {
-  eager: true,
-  query: '?raw',
-  import: 'default',
-}) as Record<string, unknown>;
+// Share the single path-validation and JSON parsing implementation with all ports.
+import { loadContentJson } from './content_json.ts';
 
-function loadJson(path: string): any {
-  const normalized = path.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
-  const parts = normalized.split('/');
-  if (parts.some((part) => !part || part === '.' || part === '..')) {
-    throw new Error(`loadJson: invalid repository-relative path '${path}'`);
-  }
-  if (parts[0] !== 'content' && parts[0] !== 'fixtures') {
-    throw new Error(`loadJson: path must start with content/ or fixtures/ ('${path}')`);
-  }
-  const key = `../../../${normalized}`;
-  const raw = jsonModules[key];
-  const text = typeof raw === 'string' ? raw : (raw as any)?.default;
-  if (typeof text !== 'string') throw new Error(`loadJson: no bundled JSON for ${key} (got ${typeof raw})`);
-  try {
-    return JSON.parse(text);
-  } catch (error) {
-    throw new Error(`loadJson: invalid JSON in ${path}: ${String(error)}`);
-  }
-}
+const loadJson = loadContentJson;
 
 export interface CatalogEntry {
   id: string;
