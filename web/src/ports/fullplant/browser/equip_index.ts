@@ -27,7 +27,7 @@ const DRAFTED_NODES: Array<{ nodeId: string; sliceId: string }> = [
 ];
 
 export function equipmentIndex(): EquipEntry[] {
-  const seq = loadContentJson('C:/AI_LAB/SteelX/content/sequence/level1_draft.json');
+  const seq = loadContentJson('content/sequence/level1_draft.json');
   const steps: any[] = seq.level1_sequence ?? [];
   // which slice a step belongs to: the zone whose layout strip contains its slot is fragile;
   // simpler and stable — the sequence is ordered by slice, so track the current slice via
