@@ -133,6 +133,41 @@ function ConcretePad({ position, size }: { position: [number, number, number]; s
   );
 }
 
+function ScrapPile() {
+  const pile = React.useMemo(() => {
+    const count = 18;
+    const mesh = new THREE.InstancedMesh(
+      new THREE.DodecahedronGeometry(0.52, 0),
+      new THREE.MeshStandardMaterial({ color: '#8a9298', metalness: 0.62, roughness: 0.82 }),
+      count,
+    );
+    const matrix = new THREE.Matrix4();
+    const position = new THREE.Vector3();
+    const rotation = new THREE.Quaternion();
+    const scale = new THREE.Vector3();
+    const colors = ['#697680', '#89939b', '#a0a5a7', '#765b49'];
+    for (let i = 0; i < count; i++) {
+      const row = Math.floor(i / 6);
+      const col = i % 6;
+      const x = -4.5 + col * 0.52 + (row % 2) * 0.18;
+      const z = 0.2 + row * 0.48;
+      const s = 0.58 + ((i * 7) % 5) * 0.12;
+      position.set(x, 0.25 + (row % 3) * 0.12, z);
+      rotation.setFromEuler(new THREE.Euler(i * 0.37, i * 0.71, i * 0.23));
+      scale.set(s, 0.62 + (i % 4) * 0.12, s * 0.82);
+      matrix.compose(position, rotation, scale);
+      mesh.setMatrixAt(i, matrix);
+      mesh.setColorAt(i, new THREE.Color(colors[i % colors.length]));
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  }, []);
+  return <primitive object={pile} />;
+}
+
 function ScrapConveyor() {
   return (
     <group position={[-0.7, 0, -2.3]} rotation={[0, -0.28, 0]}>
@@ -194,6 +229,7 @@ export function ScrapPreparationPlant() {
           ))}
         </group>
       ))}
+      <ScrapPile />
       <ScrapConveyor />
       {/* Reclaim hopper and three charge-bucket stations are intentionally legible
           silhouettes; their colors identify equipment, not material-flow state. */}
