@@ -1444,7 +1444,7 @@ function RebarMillFullplant({ pos }: { pos: [number, number, number] }) {
 
 // ---------- Slice 5: rebar mill GLB + product-yard gantry + order docks ----------
 function Slice5({ at }: { at: [number, number, number] }) {
-  const steel = <meshStandardMaterial color="#4a5563" metalness={0.6} roughness={0.45} />;
+  const steel = <meshStandardMaterial color="#687681" metalness={0.68} roughness={0.56} />;
   // guided-build reveal per node (same rule as slice1/slice3)
   const mill = SESSION.builtNode('bar_mill');
   const yard5 = SESSION.builtNode('finished_yard');
