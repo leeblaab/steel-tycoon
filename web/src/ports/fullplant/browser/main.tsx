@@ -14,6 +14,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ViewCamera, ResetViewButton, ViewNavButtons } from '@slices/slice5/browser/view_camera.tsx';
 import { ZONES, type ZoneDef } from './layout.ts';
 import { IndustrialSpine } from './industrial_spine.tsx';
+import { ScrapPreparationPlant } from './industrial_equipment.tsx';
 import { GameSession } from './session.ts';
 import { PlantHud } from './hud.tsx';
 import { OnboardingCard, notifyOnboard } from './onboarding_ui.tsx';
@@ -1041,13 +1042,17 @@ function Slice1({ at }: { at: [number, number, number] }) {
   );
 }
 
-// ---------- Slice 2: painted zones only (visual redesign pending) ----------
+// ---------- Slice 2: scrap preparation cell (real GLB equipment + coherent yard detail) ----------
 function Slice2({ at }: { at: [number, number, number] }) {
   return (
     <group position={at}>
-      <mesh castShadow position={[-5, 1.1, 4]}><boxGeometry args={[8, 2.2, 4]} /><meshStandardMaterial color="#3f7fbf" metalness={0.5} roughness={0.55} /></mesh>
-      <mesh castShadow position={[6, 0.9, 0.5]}><boxGeometry args={[5, 1.8, 2]} /><meshStandardMaterial color="#9a7fd0" metalness={0.5} roughness={0.55} /></mesh>
-      <LABEL3 at={at} items={[['Scrap Yard (S2)', 0, 3.6]]} />
+      <ScrapPreparationPlant />
+      <LABEL3 at={at} items={[
+        ['Scrap Preparation', 0, 7.6],
+        ['Shredder', 3.7, 5.2],
+        ['Reclaim Hopper', -4.15, 3.8],
+        ['Charge Buckets', -0.55, 6.2],
+      ]} />
     </group>
   );
 }
