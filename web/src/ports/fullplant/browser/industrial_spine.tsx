@@ -40,6 +40,28 @@ export function IndustrialSpine() {
       return new THREE.Mesh(geometry, material);
     });
 
+    // Five short down-comers tie the overhead service corridor back into each chapter.
+    // They are instanced per utility so the branch connections cost only three draws.
+    const drops = pipeSpecs.map((spec) => {
+      const mesh = new THREE.InstancedMesh(
+        new THREE.CylinderGeometry(spec.radius * 0.72, spec.radius * 0.72, spec.y - 0.38, 7),
+        new THREE.MeshStandardMaterial({ color: spec.color, metalness: spec.metalness, roughness: 0.48 }),
+        route.points.length,
+      );
+      const matrix = new THREE.Matrix4();
+      const pos = new THREE.Vector3();
+      const quat = new THREE.Quaternion();
+      const scale = new THREE.Vector3(1, 1, 1);
+      route.points.forEach((point, i) => {
+        pos.set(point.x, (spec.y + 0.38) / 2, point.z);
+        matrix.compose(pos, quat, scale);
+        mesh.setMatrixAt(i, matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.castShadow = true;
+      return mesh;
+    });
+
     const supportCount = 13;
     const columns = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.20, 3.35, 0.20),
@@ -87,12 +109,13 @@ export function IndustrialSpine() {
     crossbars.castShadow = true;
 
     // Reuse the route's geometry for all three pipes; keep resources owned by this component.
-    return { pipes, columns, crossbars };
+    return { pipes, drops, columns, crossbars };
   }, []);
 
   return (
     <group>
-      {rack.pipes.map((pipe, i) => <primitive key={i} object={pipe} />)}
+      {rack.pipes.map((pipe, i) => <primitive key={`pipe-${i}`} object={pipe} />)}
+      {rack.drops.map((drop, i) => <primitive key={`drop-${i}`} object={drop} />)}
       <primitive object={rack.columns} />
       <primitive object={rack.crossbars} />
     </group>
