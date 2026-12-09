@@ -17,7 +17,10 @@ Make the fullplant overview read as one connected industrial site rather than fi
 - Mounted the component in the fullplant scene between the continuous ground and material-flow strips.
 - Replaced the Slice 2 blue/purple blockout with a dedicated scrap-preparation cell using the existing Slice 2 shredder and gantry GLBs.
 - Added a reclaim hopper, charge-bucket stations, a roller conveyor, gantry runway rails/sleepers, concrete equipment pad, safety-edge markings, and an instanced low-poly scrap pile.
-- Applied a consistent coated-steel / dark machinery / safety-ochre / scrap-steel finish to the new preparation equipment. Model fitting retains the Slice 2 ground-plate exclusion so generated base plates do not bury the equipment.
+- Applied a consistent coated-steel / dark machinery / safety-ochre / scrap-steel finish to the new preparation equipment.
+- Added a shared equipment PBR finishing pass for the fullplant's generated GLB heroes: preserve authored colors and textures, correct near-black untextured exports, and use named-part role hints for refractory, safety, oxygen, fuel-gas, and water finishes.
+- Aligned billet/product-yard steelwork with a lighter coated-steel finish and changed finished rebar bundles from bright green to the stream's steel-blue identity; EAF-to-caster and mill-to-yard flow accents now follow the hot-metal and rebar stream colors.
+- Memoized finished GLB clones so material finishing is not repeated on every simulation tick re-render. Model fitting retains the Slice 2 ground-plate exclusion so generated base plates do not bury the equipment.
 
 ## Boundaries
 
