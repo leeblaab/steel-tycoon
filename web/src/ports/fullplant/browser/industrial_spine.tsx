@@ -9,7 +9,8 @@ import * as THREE from 'three';
  * availability is implied by these pipes. The rack gives the six process chapters a
  * shared physical backbone instead of making each chapter read as an isolated diorama.
  *
- * Draw-call discipline: three continuous tube meshes + two instanced support meshes.
+ * Draw-call discipline: three continuous pipes, three instanced down-comers, and two
+ * instanced support meshes (eight additional draws total).
  */
 export function IndustrialSpine() {
   const rack = React.useMemo(() => {
@@ -79,8 +80,6 @@ export function IndustrialSpine() {
     const position = new THREE.Vector3();
     const scale = new THREE.Vector3(1, 1, 1);
     const matrix = new THREE.Matrix4();
-    const columnGeo = new THREE.BoxGeometry(0.20, 3.35, 0.20);
-    const crossGeo = new THREE.BoxGeometry(0.22, 0.22, 3.15);
     const columnQuat = new THREE.Quaternion();
     const crossQuat = new THREE.Quaternion();
 
