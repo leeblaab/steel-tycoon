@@ -19,7 +19,7 @@ export function IndustrialSpine() {
       new THREE.Vector3(-22, 0, 14.0),
       new THREE.Vector3(-6, 0, 18.8),
       new THREE.Vector3(14, 0, 11.6),
-      new THREE.Vector3(36, 0, 1.2),
+      new THREE.Vector3(36, 0, 5.2),
     ]);
 
     const pipeSpecs = [
