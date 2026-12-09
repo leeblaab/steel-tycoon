@@ -135,7 +135,7 @@ function ConcretePad({ position, size }: { position: [number, number, number]; s
 
 function ScrapConveyor() {
   return (
-    <group position={[-0.7, 0, -1.05]} rotation={[0, -0.28, 0]}>
+    <group position={[-0.7, 0, -2.3]} rotation={[0, -0.28, 0]}>
       <mesh castShadow position={[0, 1.05, 0]}>
         <boxGeometry args={[5.6, 0.22, 1.35]} />
         <meshStandardMaterial color="#303941" metalness={0.58} roughness={0.7} />
@@ -179,6 +179,21 @@ export function ScrapPreparationPlant() {
       <FittedEquipment file="shredder.glb" target={6.5} axis="z" position={[3.7, 0, -2.25]} />
       {/* Yard gantry spans the receiving and sorting lanes. */}
       <FittedEquipment file="gantry.glb" target={8.8} axis="x" position={[-0.6, 0, 1.65]} />
+      {/* Twin runway rails under the gantry legs; the crane spans the sorting lanes. */}
+      {[-1.15, 4.45].map((z) => (
+        <group key={z} position={[-0.6, 0, z]}>
+          <mesh castShadow position={[0, 0.18, 0]}>
+            <boxGeometry args={[9.5, 0.28, 0.38]} />
+            <meshStandardMaterial color="#39434b" metalness={0.72} roughness={0.42} />
+          </mesh>
+          {Array.from({ length: 12 }, (_, i) => (
+            <mesh key={i} position={[-4.25 + i * 0.78, 0.035, 0]}>
+              <boxGeometry args={[0.38, 0.07, 0.58]} />
+              <meshStandardMaterial color="#59636c" metalness={0.52} roughness={0.72} />
+            </mesh>
+          ))}
+        </group>
+      ))}
       <ScrapConveyor />
       {/* Reclaim hopper and three charge-bucket stations are intentionally legible
           silhouettes; their colors identify equipment, not material-flow state. */}
@@ -197,7 +212,7 @@ export function ScrapPreparationPlant() {
         </mesh>
       </group>
       {[-2.8, -0.55, 1.7].map((x, i) => (
-        <group key={x} position={[x, 0, 4.05]}>
+        <group key={x} position={[x, 0, 3.05]}>
           <mesh castShadow position={[0, 0.95, 0]}>
             <cylinderGeometry args={[0.7, 0.55, 1.75, 12]} />
             <meshStandardMaterial color="#667581" metalness={0.62} roughness={0.55} />
