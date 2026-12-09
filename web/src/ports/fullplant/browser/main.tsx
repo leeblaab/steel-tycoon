@@ -857,6 +857,41 @@ function GlbModel({ url }: { url: string }) {
   }, [url]);
   return gltf;
 }
+/** Shared PBR treatment for the fullplant's generated equipment heroes.
+ * Preserve authored colors/textures; only correct near-black untextured exports and
+ * apply role-based finishes where the mesh/material names make the role explicit. */
+function finishIndustrialAsset(root: THREE.Object3D) {
+  root.traverse((object: any) => {
+    if (!object.isMesh) return;
+    object.castShadow = true;
+    object.receiveShadow = true;
+    const tune = (source: THREE.Material) => {
+      const material = source.clone();
+      if (!(material instanceof THREE.MeshStandardMaterial)) return material;
+      const role = String(object.name || '') + ' ' + String(material.name || '');
+      const key = role.toLowerCase();
+      if (/refractory|lining|brick|insulation/.test(key)) {
+        material.color.set('#343b42'); material.metalness = 0.08; material.roughness = 0.9;
+      } else if (/guard|rail|ladder|handrail|safety/.test(key)) {
+        material.color.set('#d2a13c'); material.metalness = 0.42; material.roughness = 0.62;
+      } else if (/oxygen|o2/.test(key)) {
+        material.color.set('#9fc6e8'); material.metalness = 0.48; material.roughness = 0.5;
+      } else if (/gas|fuel/.test(key)) {
+        material.color.set('#d9c14a'); material.metalness = 0.42; material.roughness = 0.55;
+      } else if (/water|coolant/.test(key)) {
+        material.color.set('#3fa8a0'); material.metalness = 0.42; material.roughness = 0.55;
+      } else if (!material.map && material.color &&
+        material.color.r * 0.2126 + material.color.g * 0.7152 + material.color.b * 0.0722 < 0.14) {
+        material.color.set('#8795a2'); material.metalness = 0.52; material.roughness = 0.58;
+      } else {
+        material.metalness = Math.max(material.metalness, 0.28);
+        material.roughness = Math.max(0.45, Math.min(0.82, material.roughness));
+      }
+      return material;
+    };
+    object.material = Array.isArray(object.material) ? object.material.map(tune) : tune(object.material);
+  });
+}
 function Glb({ url, scale, pos }: { url: string; scale: number; pos: [number, number, number] }) {
   const gltf = GlbModel({ url });
   const scaled: THREE.Group | null = gltf ? gltf.clone() : null;
@@ -864,6 +899,7 @@ function Glb({ url, scale, pos }: { url: string; scale: number; pos: [number, nu
     // Drop meshes whose vertex data is the ±32767 quantization artifact — invisible at
     // render scale but their bounding volume casts shadow over the model (the brown box
     // over the jetty, observation 2.2).
+    finishIndustrialAsset(scaled);
     let culled = 0;
     scaled.traverse((o: THREE.Object3D) => {
       if (!(o instanceof THREE.Mesh)) return;
@@ -1120,7 +1156,7 @@ function EafHeatCycle() {
     // parenting baked world coords into local position — never set absolute values).
     for (const el of nodes.electrodes) if (el) el.userData.bindY = el.position.y;
     for (const n of [nodes.ladle, nodes.ladleCar, nodes.bath]) if (n) n.userData.bindX = n.position.x;
-    root.traverse((o: any) => { if (o.isMesh) o.castShadow = true; });
+    finishIndustrialAsset(root);
     // animated materials must be cloned (GLB clones share material instances)
     let bathMat: any = null;
     if (nodes.bath) { bathMat = nodes.bath.material.clone(); bathMat.emissive = new THREE.Color('#ff9a3c'); bathMat.emissiveIntensity = 0; nodes.bath.material = bathMat; }
@@ -1248,7 +1284,7 @@ function CcmHero({ pos }: { pos: [number, number, number] }) {
     const nodes: any = { turret: find('pivot_turret'), mold: find('pivot_mold'), torch: find('torch_head') };
     if (nodes.torch) nodes.torch.userData.bindX = nodes.torch.position.x;
     if (nodes.mold) nodes.mold.userData.bindY = nodes.mold.position.y;
-    root.traverse((o: any) => { if (o.isMesh) o.castShadow = true; });
+    finishIndustrialAsset(root);
     // strand glow overlay on the roller-table line — visible ONLY while casting
     const strand: any = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.14, 0.29),
       new THREE.MeshStandardMaterial({ color: '#ff9a3c', emissive: '#ff9a3c', emissiveIntensity: 0.8 }));
@@ -1320,7 +1356,7 @@ function BilletRows() {
 }
 
 function Slice4({ at }: { at: [number, number, number] }) {
-  const steel = <meshStandardMaterial color="#4a5563" metalness={0.6} roughness={0.45} />;
+  const steel = <meshStandardMaterial color="#687681" metalness={0.68} roughness={0.56} />;
   // guided-build reveal per node (same rule as slice1/slice3)
   const feed = SESSION.builtNode('scrap_feed');
   const eaf4 = SESSION.builtNode('eaf');
@@ -1341,7 +1377,7 @@ function Slice4({ at }: { at: [number, number, number] }) {
       </>}
       {lf && <Reveal built={lf}><Glb url={modelUrl('slice4', 'lrf.glb')} scale={3} pos={[0, 0, 0]} /></Reveal>}
       {cc && <><CcmHero pos={[5, 0, 0]} />
-      <FlowPulse from={[-2.5, 0.8, 0]} to={[3.5, 0.8, 0]} active={() => !!(SESSION.stateOf('slice4') as any)?.ccm?.busy_ladle_id} color="#e07070" /></>}
+      <FlowPulse from={[-2.5, 0.8, 0]} to={[3.5, 0.8, 0]} active={() => !!(SESSION.stateOf('slice4') as any)?.ccm?.busy_ladle_id} color={STREAM.hot_metal} /></>}
       {/* billet yard gantry (same construction as slices' yards), compact here */}
       {yard4 && <group position={[10, 0, -3.5]}>
         {[-2.6, 2.6].map((dx) => (
@@ -1382,7 +1418,7 @@ function RebarMillFullplant({ pos }: { pos: [number, number, number] }) {
     const root: any = gltf.clone();
     const gate = root.getObjectByName('charge_gate');
     if (gate) gate.userData.bindX = gate.position.x;
-    root.traverse((o: any) => { if (o.isMesh) o.castShadow = true; });
+    finishIndustrialAsset(root);
     const glow: any = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.15, 1.0),
       new THREE.MeshStandardMaterial({ color: '#ff7040', emissive: '#ff7040', emissiveIntensity: 0.8 }));
     glow.position.set(-1.22, 0.72, 0); glow.visible = false;
@@ -1416,7 +1452,7 @@ function Slice5({ at }: { at: [number, number, number] }) {
   return (
     <group position={at}>
       {mill && <><RebarMillFullplant pos={[-2, 0, 0]} />
-      <FlowPulse from={[-6, 0.8, 0]} to={[1.5, 0.7, 0]} active={() => !!(SESSION.stateOf('slice5') as any)?.mill?.busy} color="#4fae7d" /></>}
+      <FlowPulse from={[-6, 0.8, 0]} to={[1.5, 0.7, 0]} active={() => !!(SESSION.stateOf('slice5') as any)?.mill?.busy} color={STREAM.rebar} /></>}
       {/* product yard gantry with green bundles */}
       {yard5 && <group position={[3, 0, 0]}>
         {[-2.6, 2.6].map((dx) => (
@@ -1435,7 +1471,7 @@ function Slice5({ at }: { at: [number, number, number] }) {
         {Array.from({ length: 18 }).map((_, i) => {
           const bay = Math.floor(i / 9), k = i % 9;
           return <mesh key={i} castShadow position={[-0.85 * YARD_SCALE + (k % 3) * 0.85 * YARD_SCALE, 0.42, BAY_Z(bay) - 1.1 * YARD_SCALE + Math.floor(k / 3) * 1.1 * YARD_SCALE]}>
-            <boxGeometry args={[6 * YARD_SCALE, 0.15, 0.15]} /><meshStandardMaterial color="#4fae7d" metalness={0.4} roughness={0.5} />
+            <boxGeometry args={[6 * YARD_SCALE, 0.15, 0.15]} /><meshStandardMaterial color={STREAM.rebar} metalness={0.55} roughness={0.52} />
           </mesh>;
         })}
       </group>}
