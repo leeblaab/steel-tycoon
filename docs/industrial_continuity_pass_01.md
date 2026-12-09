@@ -5,7 +5,7 @@ Base: `master` at `d2900c45fe1483492bf80555ea49f35b4dc23afa`
 
 ## Intent
 
-Make the fullplant overview read as one connected industrial site rather than five process islands. This first increment adds a shared overhead utility corridor that physically spans the five fullplant chapter zones.
+Make the fullplant overview read as one connected industrial site rather than five process islands. This increment adds a shared overhead utility corridor and upgrades the first visibly underdeveloped equipment chapter. It is still a first visual tranche, not a full six-chapter art pass.
 
 ## Implemented
 
@@ -15,6 +15,9 @@ Make the fullplant overview read as one connected industrial site rather than fi
 - Instanced down-comers connect the overhead corridor back toward each chapter.
 - Instanced columns and cross-members keep the support structure low-draw.
 - Mounted the component in the fullplant scene between the continuous ground and material-flow strips.
+- Replaced the Slice 2 blue/purple blockout with a dedicated scrap-preparation cell using the existing Slice 2 shredder and gantry GLBs.
+- Added a reclaim hopper, charge-bucket stations, a roller conveyor, gantry runway rails/sleepers, concrete equipment pad, safety-edge markings, and an instanced low-poly scrap pile.
+- Applied a consistent coated-steel / dark machinery / safety-ochre / scrap-steel finish to the new preparation equipment. Model fitting retains the Slice 2 ground-plate exclusion so generated base plates do not bury the equipment.
 
 ## Boundaries
 
@@ -42,4 +45,4 @@ Before merge:
 - Replace the Slice 2 placeholder blockout with process-appropriate preparation-yard equipment when its approved chapter scope is clear.
 - Review the whole plant as one camera composition and address scale/spacing mismatches only after a screenshot-based sensory pass.
 
-The first increment is intentionally narrow: establish a shared piece of plant infrastructure before broadening the visual pass.
+The first increment is intentionally bounded: establish a shared infrastructure language and bring the scrap-preparation chapter closer to the asset quality of the DRP, meltshop, and mill chapters. The next pass should review the remaining plant assets with screenshots before applying broad material overrides.
