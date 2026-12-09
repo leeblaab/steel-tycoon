@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ViewCamera, ResetViewButton, ViewNavButtons } from '@slices/slice5/browser/view_camera.tsx';
 import { ZONES, type ZoneDef } from './layout.ts';
+import { IndustrialSpine } from './industrial_spine.tsx';
 import { GameSession } from './session.ts';
 import { PlantHud } from './hud.tsx';
 import { OnboardingCard, notifyOnboard } from './onboarding_ui.tsx';
@@ -1667,6 +1668,7 @@ function Scene() {
         {/* continuous plant ground — S6.5: flat albedo until the KTX2 set resolves, then
             asphalt-floor maps ride on top (load-then-swap; failure = today's look). */}
         <GroundPlane />
+        <IndustrialSpine />
         <StreamStrips />
         {SESSION.builtNode('conv_ore_drp') && <OreBelt />}
         {ZONES.map((z) => <Zone key={z.id} zone={z} />)}
