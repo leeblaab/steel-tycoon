@@ -894,22 +894,25 @@ function finishIndustrialAsset(root: THREE.Object3D) {
 }
 function Glb({ url, scale, pos }: { url: string; scale: number; pos: [number, number, number] }) {
   const gltf = GlbModel({ url });
-  const scaled: THREE.Group | null = gltf ? gltf.clone() : null;
-  if (scaled) {
-    // Drop meshes whose vertex data is the ±32767 quantization artifact — invisible at
-    // render scale but their bounding volume casts shadow over the model (the brown box
-    // over the jetty, observation 2.2).
-    finishIndustrialAsset(scaled);
+  // Clone and finish once per loaded asset/scale, not on every plant tick re-render.
+  const scaled = React.useMemo(() => {
+    if (!gltf) return null;
+    const root = gltf.clone();
+    finishIndustrialAsset(root);
     let culled = 0;
-    scaled.traverse((o: THREE.Object3D) => {
+    root.traverse((o: THREE.Object3D) => {
       if (!(o instanceof THREE.Mesh)) return;
-      o.castShadow = true;
       const posAttr = (o.geometry as THREE.BufferGeometry)?.attributes?.position;
-      if (posAttr && Math.max(Math.abs(posAttr.array[0] ?? 0), Math.abs(posAttr.array[1] ?? 0), Math.abs(posAttr.array[2] ?? 0)) > 30000) { o.visible = false; culled++; }
+      if (posAttr && Math.max(Math.abs(posAttr.array[0] ?? 0), Math.abs(posAttr.array[1] ?? 0), Math.abs(posAttr.array[2] ?? 0)) > 30000) {
+        o.visible = false;
+        culled++;
+      }
     });
     if (culled) console.info(`Glb ${url}: culled ${culled} quantization-artifact mesh(es)`);
-    scaled.scale.setScalar(scale);
-  }
+    root.scale.setScalar(scale);
+    return root;
+  }, [gltf, scale, url]);
+
   // Seat the model on y=0 using CLEAN bounds when available (Box3 above would include the
   // artifact and sink/lift the model).
   let minY = 0;
