@@ -121,7 +121,7 @@ function FittedEquipment({ file, target, axis, position }: {
 }) {
   const source = useEquipmentModel(file);
   const fitted = React.useMemo(() => source ? fitEquipment(source, target, axis) : null, [source, target, axis]);
-  return fitted ? <primitive object={fitted} position={position} /> : null;
+  return fitted ? <group position={position}><primitive object={fitted} /></group> : null;
 }
 
 function ConcretePad({ position, size }: { position: [number, number, number]; size: [number, number] }) {
@@ -145,7 +145,7 @@ function ScrapConveyor() {
         <meshStandardMaterial color="#20272d" roughness={0.96} />
       </mesh>
       {Array.from({ length: 9 }, (_, i) => (
-        <mesh key={i} castShadow position={[-2.45 + i * 0.61, 0.82, 0]}>
+        <mesh key={i} castShadow position={[-2.45 + i * 0.61, 0.82, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.105, 0.105, 1.48, 10]} />
           <meshStandardMaterial color="#7d8994" metalness={0.72} roughness={0.42} />
         </mesh>
