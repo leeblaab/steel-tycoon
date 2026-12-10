@@ -39,6 +39,12 @@ export function DrpSupportSystems() {
         <meshStandardMaterial color="#50575d" roughness={0.94} />
       </mesh>
 
+      {/* Separate equipment hardstand carries the compressor and heat-recovery row. */}
+      <mesh position={[-6.7, 0.035, -5.0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[8.0, 4.3]} />
+        <meshStandardMaterial color="#50575d" roughness={0.94} />
+      </mesh>
+
       {/* Reformer furnace package: refractory hot-face, steel casing and burner end. */}
       {[-4.65, -2.85].map((z) => (
         <group key={z} position={[-13.0, 0, z]}>
