@@ -15,6 +15,7 @@ import { ViewCamera, ResetViewButton, ViewNavButtons } from '@slices/slice5/brow
 import { ZONES, type ZoneDef } from './layout.ts';
 import { IndustrialSpine } from './industrial_spine.tsx';
 import { ScrapPreparationPlant } from './industrial_equipment.tsx';
+import { DrpSupportSystems } from './drp_support_systems.tsx';
 import { GameSession } from './session.ts';
 import { PlantHud } from './hud.tsx';
 import { OnboardingCard, notifyOnboard } from './onboarding_ui.tsx';
@@ -1108,6 +1109,7 @@ function Slice3({ at }: { at: [number, number, number] }) {
   return (
     <group position={at}>
       {drp && <Reveal built={drp}><Glb url={modelUrl('slice3', 'drp_shaft.glb')} scale={1} pos={[-8, 0, 0]} /></Reveal>}
+      {drp && <Reveal built={drp}><DrpSupportSystems /></Reveal>}
       {drp && <>
       <mesh position={[-4, 0.35, 0]}><boxGeometry args={[3.0, 0.3, 1.2]} /><meshStandardMaterial color="#4a525c" metalness={0.5} roughness={0.5} /></mesh>
       <FlowPulse from={[-5.4, 0.7, 0]} to={[-1.2, 2.4, 0]} active={() => { const s = SESSION.stateOf('slice3') as any; return !!s && Array.isArray(s.buffer) && s.buffer.some((l: any) => l.usable_t > 0); }} color="#d9a13f" />
@@ -1122,7 +1124,7 @@ function Slice3({ at }: { at: [number, number, number] }) {
           return (s3?.buffer_t ?? 0) / cap;
         }} />
       </>}
-      <LABEL3 at={at} items={[...(drp ? [['DRP', -8, 9]] : []), ...(driBufferBuilt ? [['DRI Buffer', 0, 5]] : [])] as Array<[string, number, number]>} />
+      <LABEL3 at={at} items={[...(drp ? [['DRP', -8, 9], ['Reformer & Gas Circuit', -13, 7.5], ['Gas Scrubber', -10, 4.4]] : []), ...(driBufferBuilt ? [['DRI Buffer', 0, 5]] : [])] as Array<[string, number, number]>} />
     </group>
   );
 }
