@@ -115,7 +115,7 @@ function LadleTransferCars() {
         </group>
       ))}
       {/* Two continuous rails keep the transfer route visually legible. */}
-      {[-0.88, 0.88].map((z) => (
+      {[-0.72, 0.72].map((z) => (
         <group key={z}>
           <mesh castShadow position={[-1.5, 0.12, 3.15 + z]}>
             <boxGeometry args={[14.2, 0.16, 0.16]} />
