@@ -16,6 +16,7 @@ import { ZONES, type ZoneDef } from './layout.ts';
 import { IndustrialSpine } from './industrial_spine.tsx';
 import { ScrapPreparationPlant } from './industrial_equipment.tsx';
 import { DrpSupportSystems } from './drp_support_systems.tsx';
+import { MeltshopInfrastructure } from './meltshop_infrastructure.tsx';
 import { GameSession } from './session.ts';
 import { PlantHud } from './hud.tsx';
 import { OnboardingCard, notifyOnboard } from './onboarding_ui.tsx';
@@ -1370,6 +1371,7 @@ function Slice4({ at }: { at: [number, number, number] }) {
   const yard4 = SESSION.builtNode('billet_yard');
   return (
     <group position={at}>
+      <MeltshopInfrastructure />
       {feed && <Reveal built={feed}><Glb url={modelUrl('slice4', 'feed.glb')} scale={4.5} pos={[-10, 0, 0]} /></Reveal>}
       {eaf4 && <group position={[-5, 0, 0]}><EafHeatCycle /></group>}
       {/* S3.1: EAF feed interface gauges — scrap (rust) + DRI (silver) levels from the
@@ -1401,7 +1403,7 @@ function Slice4({ at }: { at: [number, number, number] }) {
         {/* S4.2: instanced billet rows with sim-age hot->cold fade (was 18 static meshes) */}
         <BilletRows />
       </group>}
-      <LABEL3 at={at} items={[...(feed ? [['Feed', -10, 6]] : []), ...(eaf4 ? [['EAF (S4)', -5, 6]] : []), ...(lf ? [['LRF', 0, 6]] : []), ...(cc ? [['CCM', 5, 8]] : []), ...(yard4 ? [['Billet Yard', 10, 5]] : [])] as Array<[string, number, number]>} />
+      <LABEL3 at={at} items={[...(feed ? [['Feed', -10, 6]] : []), ...(eaf4 ? [['EAF (S4)', -5, 6]] : []), ...(lf ? [['LRF', 0, 6]] : []), ...(cc ? [['CCM', 5, 8], ['Caster Runout & Spray Zone', 8.8, 3.2]] : []), ...(eaf4 && lf ? [['Ladle Transfer Bay', -1.5, 9.2], ['Meltshop Crane Bay', 1.2, 9.6]] : []), ...(yard4 ? [['Billet Yard', 10, 5]] : [])] as Array<[string, number, number]>} />
     </group>
   );
 }
