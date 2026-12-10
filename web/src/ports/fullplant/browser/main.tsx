@@ -17,6 +17,7 @@ import { IndustrialSpine } from './industrial_spine.tsx';
 import { ScrapPreparationPlant } from './industrial_equipment.tsx';
 import { DrpSupportSystems } from './drp_support_systems.tsx';
 import { MeltshopInfrastructure } from './meltshop_infrastructure.tsx';
+import { RollingMillInfrastructure } from './rolling_mill_infrastructure.tsx';
 import { GameSession } from './session.ts';
 import { PlantHud } from './hud.tsx';
 import { OnboardingCard, notifyOnboard } from './onboarding_ui.tsx';
@@ -1458,6 +1459,7 @@ function Slice5({ at }: { at: [number, number, number] }) {
   const docks = SESSION.builtNode('dispatch');
   return (
     <group position={at}>
+      <RollingMillInfrastructure />
       {mill && <><RebarMillFullplant pos={[-2, 0, 0]} />
       <FlowPulse from={[-6, 0.8, 0]} to={[1.5, 0.7, 0]} active={() => !!(SESSION.stateOf('slice5') as any)?.mill?.busy} color={STREAM.rebar} /></>}
       {/* product yard gantry with green bundles */}
@@ -1482,11 +1484,13 @@ function Slice5({ at }: { at: [number, number, number] }) {
           </mesh>;
         })}
       </group>}
+      {/* parked dispatch vehicle reuses the Slice 5 hero truck asset; motion stays in the standalone slice renderer */}
+      {docks && <Glb url={modelUrl('slice5', 'flatbed_truck.glb')} scale={1} pos={[9.4, 0, -5.0]} />}
       {/* order docks */}
       {docks && [-2.6, 0, 2.6].map((dz) => (
         <mesh key={dz} position={[9, 0.3, dz]}><boxGeometry args={[1.4, 0.6, 1.8]} /><meshStandardMaterial color="#333b45" /></mesh>
       ))}
-      <LABEL3 at={at} items={[...(mill ? [['Rebar Mill', -2, 7]] : []), ...(yard5 ? [['Product Yard', 3, 5]] : []), ...(docks ? [['Order Docks', 9, 2.4]] : [])] as Array<[string, number, number]>} />
+      <LABEL3 at={at} items={[...(mill ? [['Rebar Mill Hall', -2, 8.1]] : []), ...(mill ? [['Cooling Bed', 3.2, 2.0], ['Shear & Bundling', 6.8, 3.8]] : []), ...(yard5 ? [['Product Yard', 3, 5]] : []), ...(docks ? [['Truck Dispatch & Weighbridge', 9.1, 1.4], ['Order Docks', 9, 2.4]] : [])] as Array<[string, number, number]>} />
     </group>
   );
 }
