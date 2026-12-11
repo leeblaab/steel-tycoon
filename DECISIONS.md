@@ -203,9 +203,19 @@ gate = F-06 chapter swaps).
   (4) THE flat-ground bug: `tune()` arrow returned nothing, so `tune(t) ?? null` silently
   nulled EVERY map while onDone still fired — the visual gate caught what the console never
   showed. Probe lesson: verify material.map on the live object + compressed-texture count in
-  the scene, not just load callbacks. (5) Vite root is src/ports/fullplant/browser — public/
+  the scene, not just load callbacks.   (5) Vite root is src/ports/fullplant/browser — public/
   must sit THERE (`browser/public/basis/`), not web/public; wrong dir = index.html served as
   .js with status 200, no console error.
   Perf gate FINAL (?env, same rig back-to-back): default(env+KTX2) 14-21 fps across runs —
   SwiftShader noise band, matches env-off baseline (20); env-on ?env 21; KTX2 alone adds no
   measurable cost. Visual check: close-up ground shows asphalt grain (env_probe.png).
+
+- **PR #2 merge decision (06.12, Yasser):** `codex/industrial-continuity-pass-01` merged to
+  master (`73cc5fe`) with the F-09 draw gate STILL RED by explicit owner decision — option 1
+  accepted after a targeted GLB-hero audit disproved the "hidden ~120 draws in GLB sub-meshes"
+  theory (used heroes carry only ~60 prims total). Fixed-probe deltas: branch start 374.1
+  draws/fps 7 -> 344 after infrastructure JSX batching -> 279.6 draws/fps 26 after yard-prop +
+  RTG batching (`eac7a26`: static_batch.ts, glb_merge.ts, static_merge/static_props,
+  ShadowBudget). Master baseline 181.6; gate <=224 open with ~56 draws to close — follow-up
+  pass scoped: shadow-cast budget tuning + DRP unique meshes/tubes (NOT a reopen of closed
+  stages; perf work rides on master). Evidence: docs/evidence/codex_pass02/.

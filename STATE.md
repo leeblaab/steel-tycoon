@@ -292,6 +292,12 @@ end goal; desktop/browser for now. No-rush iterative cadence, one Go-gated micro
   deleted; PR #1 MERGED. Logged for the perf pass (NOT merge blockers): HUD flicker +
   animation lag noticed during play — pre-existing render-loop behavior, branch touched no
   scene code.
+- **PR #2 MERGED (06.12, `73cc5fe`):** `codex/industrial-continuity-pass-01` (perf continuity
+  pass) merged with the F-09 draw gate still red — Yasser's explicit option-1 decision after
+  the GLB audit disproved the hidden-sub-mesh theory. Fixed probe: branch start 374 draws/fps 7
+  -> **279.6 draws/fps 26** (infra batching + GLB load-time merge + yard-prop/RTG batching,
+  `eac7a26`); master baseline 181.6; gate <=224 open by ~56 draws. Follow-up perf pass scoped
+  in DECISIONS.md (shadow-cast budget + DRP unique meshes). Evidence: `docs/evidence/codex_pass02/`.
 
 ## The game as it plays today
 Fullplant app (`web/src/ports/fullplant`, dev port 5178 via `start_digital_twin_v2.bat` —
