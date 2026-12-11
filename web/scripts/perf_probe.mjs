@@ -17,6 +17,8 @@ await page.addInitScript(hooks);
 await page.goto(url, { waitUntil: 'networkidle' });
 await page.waitForSelector('#scene canvas');
 await page.waitForTimeout(4000); // let GLBs load
+// SCENE-READY gate: without a wait after the guided build, the stats window can sample an
+// empty scene (fps 50-60, draws ~1). Gate on the last guided-build node before measuring.
 
 // Drive the guided build: dismiss cards + confirm every build step (jetty -> ... -> slice5).
 const built = await page.evaluate(async () => {
@@ -50,28 +52,44 @@ const ticks = await page.evaluate(async () => {
     else S.dismissCard();
     for (let k = 0; k < 10; k++) S.stepPlant(); // keep quests advancing between builds
   }
+  // YIELD-TO-PAINT: hand the event loop back once so R3F can actually render
+  // before we measure; a synchronous stepPlant() burst starves rAF and freezes the GL counter.
+  await new Promise((r) => setTimeout(r, 0));
   return { n, log2 };
 });
 
+await page.waitForFunction(() => (window.__steelxSession?.snapshot?.()?.onboarding?.built ?? []).includes('dispatch'), { timeout: 45000 }).catch(() => console.warn('probe: build:dispatch never appeared'));
+await page.evaluate(() => { const S = window.__steelxSession; try { S.pausePlant?.(); } catch {} });
+await page.waitForTimeout(3000);
+// RENDER-ALIVE gate: the GL counter only ticks when something draws. Wait until
+// draw calls are actually flowing, else the 2s stats window samples a paused/empty loop.
+await page.waitForFunction(() => (window.__steelxPerf?.counts?.calls ?? 0) > 500, { timeout: 45000 }).catch(() => console.warn('probe: no GL draw activity'));
+
 const stats = await page.evaluate(async () => {
-  // GL-level counters from perf_hooks.js (draw calls / triangle estimate per frame).
+  // FRAME-PASS-STATS: over a 3s window, count rAF frames that produced draws (fps) and the
+  // average number of render passes per frame (a pass = contiguous run of draws within one
+  // rAF stamp; shadow map + main + transparent each form their own run).
   const counts = window.__steelxPerf?.counts ?? null;
-  const before = counts ? { calls: counts.calls, tris: counts.tris, progs: counts.progs.size } : null;
-  // fps + per-frame draw stats: count rAF frames AND GL calls over 2s
-  let frames = 0;
-  const calls0 = counts ? counts.calls : 0, tris0 = counts ? counts.tris : 0;
-  const t0 = performance.now();
-  await new Promise((res) => {
-    const loop = () => { frames++; if (performance.now() - t0 < 2000) requestAnimationFrame(loop); else res(null); };
-    requestAnimationFrame(loop);
-  });
-  const dt = performance.now() - t0;
+  if (!counts) return { fps: null, draw_calls_per_frame: null, tris_per_frame: null };
+  const framesBefore = counts.frames.size;
+  const calls0 = counts.calls, tris0 = counts.tris;
+  const progs = counts.progs.size;
+  await new Promise((res) => setTimeout(res, 3000));
+  // snapshot frames in the window
+  const stamps = [...counts.frames.keys()].sort((a, b) => a - b);
+  const winStamps = stamps.filter((t) => t > (stamps[stamps.length - 1] - 3000));
+  let passes = 0;
+  for (const t of winStamps) passes += Math.max(1, counts.frames.get(t).passes || 1);
+  const dtMs = stamps.length ? (winStamps[winStamps.length - 1] - winStamps[0]) || 1 : 1;
+  const dCalls = counts.calls - calls0, dTris = counts.tris - tris0;
   return {
-    fps: Math.round((frames / dt) * 1000),
-    draw_calls_per_frame: counts ? Math.round(((counts.calls - calls0) / Math.max(frames, 1)) * 10) / 10 : null,
-    tris_per_frame: counts ? Math.round((counts.tris - tris0) / Math.max(frames, 1)) : null,
-    programs: before?.progs ?? null,
-    gl_total_calls: before?.calls ?? null,
+    fps: Math.round((winStamps.length / dtMs) * 1000),
+    rendered_frames_in_window: winStamps.length,
+    draw_calls_per_frame: winStamps.length ? Math.round((dCalls / winStamps.length) * 10) / 10 : null,
+    passes_per_frame: winStamps.length ? Math.round((passes / winStamps.length) * 10) / 10 : null,
+    tris_per_frame: winStamps.length ? Math.round(dTris / winStamps.length) : null,
+    programs: progs,
+    gl_total_calls: counts.calls,
   };
 });
 

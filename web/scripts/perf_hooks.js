@@ -17,6 +17,23 @@
   // renderer.info; we can instead read stats off the RENDER CONTEXT: count drawElements/
   // drawArrays calls per frame + program count via wrapped WebGL2RenderingContext methods.
   const counts = { calls: 0, tris: 0, progs: new Set() };
+  // RAF-STAMP: track the animation-frame timestamp; every wrapped draw is attributed to the
+  // rAF frame it happened in. passCount = number of distinct (frame, sub-pass) draw groups,
+  // i.e. real render passes including the shadow map pass.
+  let rafStamp = -1;
+  const stamps = new Set();
+  counts.frames = new Map(); // rafStamp -> { draws: n }
+  const origRaf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = function (cb) {
+    return origRaf(function (t) { rafStamp = t; stamps.add(t); return cb(t); });
+  };
+  counts.currentStamp = () => rafStamp;
+  counts.noteDraw = function () {
+    if (rafStamp < 0) return;
+    const e = counts.frames.get(rafStamp) || { draws: 0 };
+    e.draws++;
+    counts.frames.set(rafStamp, e);
+  };
   g.__steelxPerf.counts = counts;
   const origGetContext = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (...args) {
@@ -28,6 +45,7 @@
         if (!orig) continue;
         ctx[m] = function (...a) {
           counts.calls++;
+          counts.noteDraw();
           // triangle estimate: mode in a[0]; vertex count heuristics per draw type
           try {
             const mode = a[0];
@@ -39,6 +57,11 @@
           return orig(...a);
         };
       }
+      // PASS-BOUNDARY: three.js clears colour+depth at the start of every render
+      // pass (shadow map pass, main pass, transparent passes). Mark those boundaries so the
+      // probe can count real passes per frame instead of raw GL call totals.
+      const oc = ctx.clear && ctx.clear.bind(ctx);
+      if (oc) ctx.clear = function (...a) { counts.passMarks = (counts.passMarks || 0) + 1; const t = counts.currentStamp(); if (t >= 0) { const e = counts.frames.get(t) || { draws: 0 }; e.passes = (e.passes || 0) + 1; counts.frames.set(t, e); } return oc(...a); };
       const oua = ctx.useProgram && ctx.useProgram.bind(ctx);
       if (oua) ctx.useProgram = function (p) { if (p) counts.progs.add(p); return oua(p); };
     }
