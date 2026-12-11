@@ -1,6 +1,8 @@
 import * as React from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { buildBatches } from './static_batch';
+import { mergeStaticMeshesByMaterial } from './glb_merge.ts';
 
 const ASSETS = import.meta.glob('../../slice2/browser/assets/*.glb', {
   eager: true,
@@ -110,6 +112,10 @@ function fitEquipment(source: THREE.Group, target: number, axis: 'x' | 'z') {
     };
     mesh.material = Array.isArray(mesh.material) ? mesh.material.map(tune) : tune(mesh.material);
   });
+  // F-09: these scrap-prep GLBs render static (no named-pivot animation), so merge their
+  // sub-meshes per material into one draw call each.
+  const saved = mergeStaticMeshesByMaterial(root);
+  if (saved) console.info(`fitEquipment ${target}: merged ${saved} sub-mesh(es)`);
   return root;
 }
 
@@ -122,15 +128,6 @@ function FittedEquipment({ file, target, axis, position }: {
   const source = useEquipmentModel(file);
   const fitted = React.useMemo(() => source ? fitEquipment(source, target, axis) : null, [source, target, axis]);
   return fitted ? <group position={position}><primitive object={fitted} /></group> : null;
-}
-
-function ConcretePad({ position, size }: { position: [number, number, number]; size: [number, number] }) {
-  return (
-    <mesh position={position} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-      <planeGeometry args={size} />
-      <meshStandardMaterial color="#555b60" roughness={0.94} metalness={0.04} />
-    </mesh>
-  );
 }
 
 function ScrapPile() {
@@ -168,108 +165,138 @@ function ScrapPile() {
   return <primitive object={pile} />;
 }
 
-function ScrapConveyor() {
-  return (
-    <group position={[-0.7, 0, -2.3]} rotation={[0, -0.28, 0]}>
-      <mesh castShadow position={[0, 1.05, 0]}>
-        <boxGeometry args={[5.6, 0.22, 1.35]} />
-        <meshStandardMaterial color="#303941" metalness={0.58} roughness={0.7} />
-      </mesh>
-      <mesh position={[0, 1.19, 0]}>
-        <boxGeometry args={[5.45, 0.045, 1.16]} />
-        <meshStandardMaterial color="#20272d" roughness={0.96} />
-      </mesh>
-      {Array.from({ length: 9 }, (_, i) => (
-        <mesh key={i} castShadow position={[-2.45 + i * 0.61, 0.82, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.105, 0.105, 1.48, 10]} />
-          <meshStandardMaterial color="#7d8994" metalness={0.72} roughness={0.42} />
-        </mesh>
-      ))}
-      {[-0.59, 0.59].map((z) => (
-        <mesh key={z} position={[0, 0.52, z]}>
-          <boxGeometry args={[5.2, 0.95, 0.12]} />
-          <meshStandardMaterial color="#59636c" metalness={0.58} roughness={0.62} />
-        </mesh>
-      ))}
-      {[-2.1, 0, 2.1].map((x) => (
-        <group key={x} position={[x, 0, 0]}>
-          {[-0.53, 0.53].map((z) => (
-            <mesh key={z} position={[0, 0.28, z]}>
-              <boxGeometry args={[0.14, 0.56, 0.14]} />
-              <meshStandardMaterial color="#d2a13c" metalness={0.38} roughness={0.68} />
-            </mesh>
-          ))}
-        </group>
-      ))}
-    </group>
-  );
-}
-
-/** Scrap-preparation cell: actual Slice 2 GLB assets, scaled to the fullplant footprint. */
+/**
+ * Scrap-preparation cell: actual Slice 2 GLB assets, scaled to the fullplant footprint.
+ * All static JSX geometry (pads, conveyor, rails, hopper, buckets, edge markings) is
+ * batched per material for the F-09 draw-call budget — same shapes/positions as before,
+ * one merged mesh per material. The GLB heroes and the instanced scrap pile are untouched.
+ */
 export function ScrapPreparationPlant() {
+  const batched = React.useMemo(() => buildBatches({
+    // ConcretePad (was a shared component; now one batch part).
+    pad: {
+      mat: new THREE.MeshStandardMaterial({ color: '#555b60', roughness: 0.94, metalness: 0.04 }),
+      parts: [{ geo: new THREE.PlaneGeometry(12.2, 10.8), pos: [-0.1, 0.018, 0.1], rot: [-Math.PI / 2, 0, 0] }],
+      receive: true,
+    },
+    // Twin runway rails under the gantry legs; the crane spans the sorting lanes.
+    runwayRails: {
+      mat: new THREE.MeshStandardMaterial({ color: '#39434b', metalness: 0.72, roughness: 0.42 }),
+      parts: [-1.15, 4.45].map((z) => ({ geo: new THREE.BoxGeometry(9.5, 0.28, 0.38), pos: [-0.6, 0.18, z] })),
+      cast: true,
+    },
+    railSleepers: {
+      mat: new THREE.MeshStandardMaterial({ color: '#59636c', metalness: 0.52, roughness: 0.72 }),
+      parts: [-1.15, 4.45].flatMap((z) => Array.from({ length: 12 }, (_, i) => (
+        { geo: new THREE.BoxGeometry(0.38, 0.07, 0.58), pos: [-0.6 - 4.25 + i * 0.78, 0.035, z] }
+      ))),
+    },
+    // Scrap conveyor (was group position [-0.7, 0, -2.3], rotation y=-0.28 — baked into parts).
+    conveyorFrame: {
+      mat: new THREE.MeshStandardMaterial({ color: '#303941', metalness: 0.58, roughness: 0.7 }),
+      parts: [{ geo: new THREE.BoxGeometry(5.6, 0.22, 1.35), pos: [0, 1.05, 0], rot: conveyorRot }].map(bakeConveyor),
+      cast: true,
+    },
+    conveyorBelt: {
+      mat: new THREE.MeshStandardMaterial({ color: '#20272d', roughness: 0.96 }),
+      parts: [{ geo: new THREE.BoxGeometry(5.45, 0.045, 1.16), pos: [0, 1.19, 0], rot: conveyorRot }].map(bakeConveyor),
+    },
+    conveyorRollers: {
+      mat: new THREE.MeshStandardMaterial({ color: '#7d8994', metalness: 0.72, roughness: 0.42 }),
+      parts: Array.from({ length: 9 }, (_, i) => (
+        { geo: new THREE.CylinderGeometry(0.105, 0.105, 1.48, 10), pos: [-2.45 + i * 0.61, 0.82, 0], rot: [Math.PI / 2 + conveyorRot[1], 0, 0] }
+      )).map(bakeConveyor),
+      cast: true,
+    },
+    conveyorSkirts: {
+      mat: new THREE.MeshStandardMaterial({ color: '#59636c', metalness: 0.58, roughness: 0.62 }),
+      parts: [-0.59, 0.59].map((z) => ({ geo: new THREE.BoxGeometry(5.2, 0.95, 0.12), pos: [0, 0.52, z], rot: conveyorRot })).map(bakeConveyor),
+    },
+    ochrePaint: {
+      mat: new THREE.MeshStandardMaterial({ color: '#d2a13c', metalness: 0.48, roughness: 0.62 }),
+      parts: [
+        // Conveyor legs (were #d2a13c).
+        ...[-2.1, 0, 2.1].flatMap((x) => [-0.53, 0.53].map((z) => (
+          bakeConveyor({ geo: new THREE.BoxGeometry(0.14, 0.56, 0.14), pos: [x, 0.28, z], rot: conveyorRot })
+        ))),
+        // Hopper rim torus + bucket rim tori (were #d2a13c).
+        bakeAt(-4.15, 0, -2.45, { geo: new THREE.TorusGeometry(0.98, 0.08, 8, 24), pos: [0, 2.82, 0] }),
+        ...[-2.8, -0.55, 1.7].flatMap((x) => [
+          bakeAt(x, 0, 3.05, { geo: new THREE.TorusGeometry(0.66, 0.07, 8, 20), pos: [0, 1.88, 0] }),
+        ]),
+      ].flat(),
+    },
+    hopperShell: {
+      mat: new THREE.MeshStandardMaterial({ color: '#687681', metalness: 0.55, roughness: 0.64, side: THREE.DoubleSide }),
+      parts: [bakeAt(-4.15, 0, -2.45, { geo: new THREE.CylinderGeometry(1.05, 0.48, 2.25, 8, 1, true), pos: [0, 1.65, 0] })],
+      cast: true,
+    },
+    hopperChute: {
+      mat: new THREE.MeshStandardMaterial({ color: '#303941', metalness: 0.5, roughness: 0.7 }),
+      parts: [bakeAt(-4.15, 0, -2.45, { geo: new THREE.CylinderGeometry(0.48, 0.32, 0.55, 8), pos: [0, 0.42, 0] })],
+      cast: true,
+    },
+    bucketShells: {
+      mat: new THREE.MeshStandardMaterial({ color: '#667581', metalness: 0.62, roughness: 0.55 }),
+      parts: [-2.8, -0.55, 1.7].map((x) => bakeAt(x, 0, 3.05, { geo: new THREE.CylinderGeometry(0.7, 0.55, 1.75, 12), pos: [0, 0.95, 0] })),
+      cast: true,
+    },
+    bucketBaseRust: {
+      mat: new THREE.MeshStandardMaterial({ color: '#8a5a3c', roughness: 0.9 }),
+      parts: [bakeAt(-2.8, 0, 3.05, { geo: new THREE.CylinderGeometry(0.48, 0.48, 0.12, 12), pos: [0, 0.12, 0] })],
+    },
+    bucketBaseGrey: {
+      mat: new THREE.MeshStandardMaterial({ color: '#77838e', roughness: 0.9 }),
+      parts: [-0.55, 1.7].map((x) => bakeAt(x, 0, 3.05, { geo: new THREE.CylinderGeometry(0.48, 0.48, 0.12, 12), pos: [0, 0.12, 0] })),
+    },
+    // Yellow/black edge marking defines safe equipment boundaries without a UI-like glow.
+    edgeMarkings: {
+      mat: new THREE.MeshBasicMaterial({ color: '#d2a13c' }),
+      parts: [-5.85, 5.65].map((x) => ({ geo: new THREE.PlaneGeometry(0.12, 9.5), pos: [x, 0.035, 0], rot: [-Math.PI / 2, 0, 0] })),
+    },
+  }), []);
+
   return (
     <group>
-      <ConcretePad position={[-0.1, 0.018, 0.1]} size={[12.2, 10.8]} />
+      {batched.map((mesh, i) => <primitive key={i} object={mesh} />)}
       {/* Shredder building occupies the rear/right of the cell. */}
       <FittedEquipment file="shredder.glb" target={6.5} axis="z" position={[3.7, 0, -2.25]} />
       {/* Yard gantry spans the receiving and sorting lanes. */}
       <FittedEquipment file="gantry.glb" target={8.8} axis="x" position={[-0.6, 0, 1.65]} />
-      {/* Twin runway rails under the gantry legs; the crane spans the sorting lanes. */}
-      {[-1.15, 4.45].map((z) => (
-        <group key={z} position={[-0.6, 0, z]}>
-          <mesh castShadow position={[0, 0.18, 0]}>
-            <boxGeometry args={[9.5, 0.28, 0.38]} />
-            <meshStandardMaterial color="#39434b" metalness={0.72} roughness={0.42} />
-          </mesh>
-          {Array.from({ length: 12 }, (_, i) => (
-            <mesh key={i} position={[-4.25 + i * 0.78, 0.035, 0]}>
-              <boxGeometry args={[0.38, 0.07, 0.58]} />
-              <meshStandardMaterial color="#59636c" metalness={0.52} roughness={0.72} />
-            </mesh>
-          ))}
-        </group>
-      ))}
       <ScrapPile />
-      <ScrapConveyor />
-      {/* Reclaim hopper and three charge-bucket stations are intentionally legible
-          silhouettes; their colors identify equipment, not material-flow state. */}
-      <group position={[-4.15, 0, -2.45]}>
-        <mesh castShadow position={[0, 1.65, 0]}>
-          <cylinderGeometry args={[1.05, 0.48, 2.25, 8, 1, true]} />
-          <meshStandardMaterial color="#687681" metalness={0.55} roughness={0.64} side={THREE.DoubleSide} />
-        </mesh>
-        <mesh castShadow position={[0, 0.42, 0]}>
-          <cylinderGeometry args={[0.48, 0.32, 0.55, 8]} />
-          <meshStandardMaterial color="#303941" metalness={0.5} roughness={0.7} />
-        </mesh>
-        <mesh position={[0, 2.82, 0]}>
-          <torusGeometry args={[0.98, 0.08, 8, 24]} />
-          <meshStandardMaterial color="#d2a13c" metalness={0.52} roughness={0.55} />
-        </mesh>
-      </group>
-      {[-2.8, -0.55, 1.7].map((x, i) => (
-        <group key={x} position={[x, 0, 3.05]}>
-          <mesh castShadow position={[0, 0.95, 0]}>
-            <cylinderGeometry args={[0.7, 0.55, 1.75, 12]} />
-            <meshStandardMaterial color="#667581" metalness={0.62} roughness={0.55} />
-          </mesh>
-          <mesh castShadow position={[0, 1.88, 0]}>
-            <torusGeometry args={[0.66, 0.07, 8, 20]} />
-            <meshStandardMaterial color="#d2a13c" metalness={0.48} roughness={0.62} />
-          </mesh>
-          <mesh position={[0, 0.12, 0]}>
-            <cylinderGeometry args={[0.48, 0.48, 0.12, 12]} />
-            <meshStandardMaterial color={i === 0 ? '#8a5a3c' : '#77838e'} roughness={0.9} />
-          </mesh>
-        </group>
-      ))}
-      {/* Yellow/black edge marking defines safe equipment boundaries without a UI-like glow. */}
-      {[-5.85, 5.65].map((x) => (
-        <mesh key={x} position={[x, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.12, 9.5]} />
-          <meshBasicMaterial color="#d2a13c" />
-        </mesh>
-      ))}
     </group>
   );
+}
+
+// Conveyor group transform (was JSX group position/rotation) baked into batch parts.
+const conveyorPos: [number, number, number] = [-0.7, 0, -2.3];
+const conveyorRot: [number, number, number] = [0, -0.28, 0];
+
+function bakeConveyor(part: { geo: THREE.BufferGeometry; pos?: [number, number, number]; rot?: [number, number, number] }) {
+  // Apply the part transform, then the group transform (group after part).
+  const local = new THREE.Matrix4().compose(
+    new THREE.Vector3(...(part.pos ?? [0, 0, 0])),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(...(part.rot ?? [0, 0, 0]))),
+    new THREE.Vector3(1, 1, 1),
+  );
+  const group = new THREE.Matrix4().compose(
+    new THREE.Vector3(...conveyorPos),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(...conveyorRot)),
+    new THREE.Vector3(1, 1, 1),
+  );
+  part.geo.applyMatrix4(local);
+  part.geo.applyMatrix4(group);
+  return { geo: part.geo };
+}
+
+function bakeAt(gx: number, gy: number, gz: number, part: { geo: THREE.BufferGeometry; pos?: [number, number, number]; rot?: [number, number, number] }) {
+  const local = new THREE.Matrix4().compose(
+    new THREE.Vector3(...(part.pos ?? [0, 0, 0])),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(...(part.rot ?? [0, 0, 0]))),
+    new THREE.Vector3(1, 1, 1),
+  );
+  const group = new THREE.Matrix4().makeTranslation(gx, gy, gz);
+  part.geo.applyMatrix4(local);
+  part.geo.applyMatrix4(group);
+  return { geo: part.geo };
 }

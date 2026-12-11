@@ -15,6 +15,7 @@ import { ViewCamera, ResetViewButton, ViewNavButtons } from '@slices/slice5/brow
 import { ZONES, type ZoneDef } from './layout.ts';
 import { IndustrialSpine } from './industrial_spine.tsx';
 import { ScrapPreparationPlant } from './industrial_equipment.tsx';
+import { ShadowBudget } from './shadow_budget.tsx';
 import { DrpSupportSystems } from './drp_support_systems.tsx';
 import { MeltshopInfrastructure } from './meltshop_infrastructure.tsx';
 import { RollingMillInfrastructure } from './rolling_mill_infrastructure.tsx';
@@ -24,6 +25,9 @@ import { OnboardingCard, notifyOnboard } from './onboarding_ui.tsx';
 import { createAudioKit, cuesForEvent, roarActiveAfterEvent, type AudioKit } from './audio_kit.ts';
 import { ALL_LEGS, highlightLegsForStream, legOpacity, toastForEvent, pushToast } from './stream_highlight.ts';
 import { eafCutawayView, driCutawayView, type CutawayView } from './cutaway_cards.ts';
+import { mergeStaticMeshesByMaterial } from './glb_merge.ts';
+import { mergeStatic, type MergePart } from './static_merge.tsx';
+import { buildYardProps } from './static_props.tsx';
 
 // ---------- S6.2: cutaway cards (SVG driven by REAL sim phases, never invented state) ----------
 function liveCutaway(id: string): CutawayView | null {
@@ -912,6 +916,10 @@ function Glb({ url, scale, pos }: { url: string; scale: number; pos: [number, nu
       }
     });
     if (culled) console.info(`Glb ${url}: culled ${culled} quantization-artifact mesh(es)`);
+    // F-09: merge static sub-meshes per material (draw-call budget). Fullplant renders
+    // these GLBs statically (no named-pivot animation here), so all meshes are mergeable.
+    const saved = mergeStaticMeshesByMaterial(root);
+    if (saved) console.info(`Glb ${url}: merged ${saved} sub-mesh(es) into shared materials`);
     root.scale.setScalar(scale);
     return root;
   }, [gltf, scale, url]);
@@ -1072,23 +1080,31 @@ function Slice1({ at }: { at: [number, number, number] }) {
       )}
       {/* Dispatch RTG stands from the start of Slice 1 (its label always showed): tappable
           via DOM footprint even though its build step comes in Slice 5. */}
-      <mesh position={[9, 3.5, 0]}><boxGeometry args={[2.2, 0.4, 4.6]} /><meshStandardMaterial color="#c9a13f" /></mesh>
-      {[-1, 1].map((dz) => (
-        <group key={dz}>
-          <mesh position={[8.2, 1.7, dz * 2.1]}><boxGeometry args={[0.24, 3.4, 0.24]} /><meshStandardMaterial color="#c9a13f" metalness={0.4} roughness={0.5} /></mesh>
-          <mesh position={[9.8, 1.7, dz * 2.1]}><boxGeometry args={[0.24, 3.4, 0.24]} /><meshStandardMaterial color="#c9a13f" metalness={0.4} roughness={0.5} /></mesh>
-        </group>
-      ))}
+      {/* F-09 draw budget: RTG legs merged into one mesh (was 5 meshes = ~10 draws). */}
+      <RtgStands />
       <LABEL3 at={at} items={[...(jetty ? [['Jetty', -6, 7]] : []), ...(yard ? [['Raw Yard', 4, 3.2]] : []), ['Dispatch', 9, 4.4]] as Array<[string, number, number]>} />
     </group>
   );
+}
+
+// Slice-1 dispatch RTG: bridge + four legs merged into ONE static mesh (F-09 draw
+// budget; was 5 <mesh> = ~10 draws with shadows). Same shapes/positions as before.
+function RtgStands() {
+  const mesh = React.useMemo(() => mergeStatic([
+    { geo: new THREE.BoxGeometry(2.2, 0.4, 4.6), pos: [9, 3.5, 0] },
+    ...[-1, 1].flatMap((dz): MergePart[] => [
+      { geo: new THREE.BoxGeometry(0.24, 3.4, 0.24), pos: [8.2, 1.7, dz * 2.1] },
+      { geo: new THREE.BoxGeometry(0.24, 3.4, 0.24), pos: [9.8, 1.7, dz * 2.1] },
+    ]),
+  ], new THREE.MeshStandardMaterial({ color: '#c9a13f', metalness: 0.4, roughness: 0.5 })), []);
+  return mesh ? <primitive object={mesh} /> : null;
 }
 
 // ---------- Slice 2: scrap preparation cell (real GLB equipment + coherent yard detail) ----------
 function Slice2({ at }: { at: [number, number, number] }) {
   return (
     <group position={at}>
-      <ScrapPreparationPlant />
+      <ShadowBudget><ScrapPreparationPlant /></ShadowBudget>
       <LABEL3 at={at} items={[
         ['Scrap Preparation', 0, 7.6],
         ['Shredder', 3.7, 5.2],
@@ -1111,7 +1127,7 @@ function Slice3({ at }: { at: [number, number, number] }) {
   return (
     <group position={at}>
       {drp && <Reveal built={drp}><Glb url={modelUrl('slice3', 'drp_shaft.glb')} scale={1} pos={[-8, 0, 0]} /></Reveal>}
-      {drp && <Reveal built={drp}><DrpSupportSystems /></Reveal>}
+      {drp && <Reveal built={drp}><ShadowBudget cast={10} receive={4}><DrpSupportSystems /></ShadowBudget></Reveal>}
       {drp && <>
       <mesh position={[-4, 0.35, 0]}><boxGeometry args={[3.0, 0.3, 1.2]} /><meshStandardMaterial color="#4a525c" metalness={0.5} roughness={0.5} /></mesh>
       <FlowPulse from={[-5.4, 0.7, 0]} to={[-1.2, 2.4, 0]} active={() => { const s = SESSION.stateOf('slice3') as any; return !!s && Array.isArray(s.buffer) && s.buffer.some((l: any) => l.usable_t > 0); }} color="#d9a13f" />
@@ -1169,6 +1185,11 @@ function EafHeatCycle() {
     if (nodes.bath) { bathMat = nodes.bath.material.clone(); bathMat.emissive = new THREE.Color('#ff9a3c'); bathMat.emissiveIntensity = 0; nodes.bath.material = bathMat; }
     let lampMat: any = null;
     if (nodes.lamp) { lampMat = nodes.lamp.material.clone(); lampMat.emissive = new THREE.Color('#3fd97a'); lampMat.emissiveIntensity = 0.15; nodes.lamp.material = lampMat; }
+    // F-09: merge static sub-meshes per material (draw-call budget). Mark animated nodes first.
+    for (const n of [nodes.vessel, nodes.roof, ...nodes.electrodes, nodes.ladle, nodes.ladleCar, nodes.bath, nodes.lamp]) {
+      if (n) n.userData.animated = true;
+    }
+    mergeStaticMeshesByMaterial(root);
     // tap stream: unit-height cylinders, group origin at the spout tip, -Y toward ladle
     const stream: any = new THREE.Group();
     const outer: any = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 1, 8), new THREE.MeshBasicMaterial({ color: '#ff9a3c' }));
@@ -1274,6 +1295,14 @@ function EafHeatCycle() {
 // ---------- Slice 4: feed + EAF + LRF + CCM GLBs + billet-yard gantry ----------
 const YARD_SCALE = 0.6;
 const BAY_Z = (i: number) => 3.6 + i * 3.2 * YARD_SCALE;
+// F-09 draw budget: static yard props merged per prop type (was ~15 JSX meshes/zone).
+// useMemo'd at slice-component level so the merge runs once per mount.
+function useYardProps(bundleColor?: string): THREE.Mesh[] {
+  return React.useMemo(
+    () => buildYardProps(YARD_SCALE, BAY_Z, bundleColor ? { bundleColor } : undefined),
+    [bundleColor],
+  );
+}
 
 // ---------- S4.2: animated caster hero (turret indexes, mold oscillates, torch travels) ----------
 function CcmHero({ pos }: { pos: [number, number, number] }) {
@@ -1292,6 +1321,9 @@ function CcmHero({ pos }: { pos: [number, number, number] }) {
     if (nodes.torch) nodes.torch.userData.bindX = nodes.torch.position.x;
     if (nodes.mold) nodes.mold.userData.bindY = nodes.mold.position.y;
     finishIndustrialAsset(root);
+    // F-09: merge static sub-meshes per material (draw-call budget). Mark animated nodes first.
+    for (const n of [nodes.turret, nodes.mold, nodes.torch]) if (n) n.userData.animated = true;
+    mergeStaticMeshesByMaterial(root);
     // strand glow overlay on the roller-table line — visible ONLY while casting
     const strand: any = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.14, 0.29),
       new THREE.MeshStandardMaterial({ color: '#ff9a3c', emissive: '#ff9a3c', emissiveIntensity: 0.8 }));
@@ -1364,6 +1396,7 @@ function BilletRows() {
 
 function Slice4({ at }: { at: [number, number, number] }) {
   const steel = <meshStandardMaterial color="#687681" metalness={0.68} roughness={0.56} />;
+  const YardProps4 = useYardProps();
   // guided-build reveal per node (same rule as slice1/slice3)
   const feed = SESSION.builtNode('scrap_feed');
   const eaf4 = SESSION.builtNode('eaf');
@@ -1372,7 +1405,7 @@ function Slice4({ at }: { at: [number, number, number] }) {
   const yard4 = SESSION.builtNode('billet_yard');
   return (
     <group position={at}>
-      <MeltshopInfrastructure />
+      <ShadowBudget><MeltshopInfrastructure /></ShadowBudget>
       {feed && <Reveal built={feed}><Glb url={modelUrl('slice4', 'feed.glb')} scale={4.5} pos={[-10, 0, 0]} /></Reveal>}
       {eaf4 && <group position={[-5, 0, 0]}><EafHeatCycle /></group>}
       {/* S3.1: EAF feed interface gauges — scrap (rust) + DRI (silver) levels from the
@@ -1386,21 +1419,10 @@ function Slice4({ at }: { at: [number, number, number] }) {
       {lf && <Reveal built={lf}><Glb url={modelUrl('slice4', 'lrf.glb')} scale={3} pos={[0, 0, 0]} /></Reveal>}
       {cc && <><CcmHero pos={[5, 0, 0]} />
       <FlowPulse from={[-2.5, 0.8, 0]} to={[3.5, 0.8, 0]} active={() => !!(SESSION.stateOf('slice4') as any)?.ccm?.busy_ladle_id} color={STREAM.hot_metal} /></>}
-      {/* billet yard gantry (same construction as slices' yards), compact here */}
+      {/* F-09 draw budget: gantry + sleepers merged into 2 static meshes (was ~15 JSX
+          meshes = ~30 draws with shadows). Same shapes/positions as before. */}
       {yard4 && <group position={[10, 0, -3.5]}>
-        {[-2.6, 2.6].map((dx) => (
-          <group key={dx} position={[dx * YARD_SCALE, 0, 0]} scale={YARD_SCALE}>
-            {[BAY_Z(0) + 3.5, BAY_Z(4) + 3.5].map((z) => (
-              <mesh key={z} castShadow position={[0, 2.4, z]}><boxGeometry args={[0.3, 4.8, 0.3]} />{steel}</mesh>
-            ))}
-            <mesh castShadow position={[0, 4.9, 6.4]}><boxGeometry args={[0.35, 0.3, 15.2]} />{steel}</mesh>
-          </group>
-        ))}
-        {[0, 1, 2].map((b) => (
-          <group key={b} position={[0, 0, BAY_Z(b)]} scale={YARD_SCALE}>
-            {[-1.1, 1.1].map((dx) => <mesh key={dx} position={[dx, 0.28, 0]}><boxGeometry args={[0.34, 0.24, 2.6]} /><meshStandardMaterial color="#39424e" metalness={0.55} roughness={0.5} /></mesh>)}
-          </group>
-        ))}
+        {YardProps4.map((m, i) => <primitive key={i} object={m} />)}
         {/* S4.2: instanced billet rows with sim-age hot->cold fade (was 18 static meshes) */}
         <BilletRows />
       </group>}
@@ -1425,8 +1447,10 @@ function RebarMillFullplant({ pos }: { pos: [number, number, number] }) {
     if (!gltf) return null;
     const root: any = gltf.clone();
     const gate = root.getObjectByName('charge_gate');
-    if (gate) gate.userData.bindX = gate.position.x;
+    if (gate) { gate.userData.bindX = gate.position.x; gate.userData.animated = true; }
     finishIndustrialAsset(root);
+    // F-09: merge static sub-meshes per material (draw-call budget).
+    mergeStaticMeshesByMaterial(root);
     const glow: any = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.15, 1.0),
       new THREE.MeshStandardMaterial({ color: '#ff7040', emissive: '#ff7040', emissiveIntensity: 0.8 }));
     glow.position.set(-1.22, 0.72, 0); glow.visible = false;
@@ -1453,36 +1477,20 @@ function RebarMillFullplant({ pos }: { pos: [number, number, number] }) {
 // ---------- Slice 5: rebar mill GLB + product-yard gantry + order docks ----------
 function Slice5({ at }: { at: [number, number, number] }) {
   const steel = <meshStandardMaterial color="#687681" metalness={0.68} roughness={0.56} />;
+  const YardProps5 = useYardProps(STREAM.rebar);
   // guided-build reveal per node (same rule as slice1/slice3)
   const mill = SESSION.builtNode('bar_mill');
   const yard5 = SESSION.builtNode('finished_yard');
   const docks = SESSION.builtNode('dispatch');
   return (
     <group position={at}>
-      <RollingMillInfrastructure />
+      <ShadowBudget><RollingMillInfrastructure /></ShadowBudget>
       {mill && <><RebarMillFullplant pos={[-2, 0, 0]} />
       <FlowPulse from={[-6, 0.8, 0]} to={[1.5, 0.7, 0]} active={() => !!(SESSION.stateOf('slice5') as any)?.mill?.busy} color={STREAM.rebar} /></>}
-      {/* product yard gantry with green bundles */}
+      {/* F-09 draw budget: gantry + sleepers merged (was ~15 JSX meshes incl. 18 bundle
+          bars = ~36 draws with shadows). Same shapes/positions as before. */}
       {yard5 && <group position={[3, 0, 0]}>
-        {[-2.6, 2.6].map((dx) => (
-          <group key={dx} position={[dx * YARD_SCALE, 0, 0]} scale={YARD_SCALE}>
-            {[BAY_Z(0), BAY_Z(4)].map((z) => (
-              <mesh key={z} castShadow position={[0, 2.4, z]}><boxGeometry args={[0.3, 4.8, 0.3]} />{steel}</mesh>
-            ))}
-            <mesh castShadow position={[0, 4.9, 6.4]}><boxGeometry args={[0.35, 0.3, 15.2]} />{steel}</mesh>
-          </group>
-        ))}
-        {[0, 1, 2].map((b) => (
-          <group key={b} position={[0, 0, BAY_Z(b)]} scale={YARD_SCALE}>
-            {[-1.1, 1.1].map((dx) => <mesh key={dx} position={[dx, 0.28, 0]}><boxGeometry args={[0.34, 0.24, 2.6]} /><meshStandardMaterial color="#39424e" metalness={0.55} roughness={0.5} /></mesh>)}
-          </group>
-        ))}
-        {Array.from({ length: 18 }).map((_, i) => {
-          const bay = Math.floor(i / 9), k = i % 9;
-          return <mesh key={i} castShadow position={[-0.85 * YARD_SCALE + (k % 3) * 0.85 * YARD_SCALE, 0.42, BAY_Z(bay) - 1.1 * YARD_SCALE + Math.floor(k / 3) * 1.1 * YARD_SCALE]}>
-            <boxGeometry args={[6 * YARD_SCALE, 0.15, 0.15]} /><meshStandardMaterial color={STREAM.rebar} metalness={0.55} roughness={0.52} />
-          </mesh>;
-        })}
+        {YardProps5.map((m, i) => <primitive key={i} object={m} />)}
       </group>}
       {/* parked dispatch vehicle reuses the Slice 5 hero truck asset; motion stays in the standalone slice renderer */}
       {docks && <Glb url={modelUrl('slice5', 'flatbed_truck.glb')} scale={1} pos={[9.4, 0, -5.0]} />}

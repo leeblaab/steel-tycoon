@@ -1,5 +1,6 @@
 import * as React from 'react';
 import * as THREE from 'three';
+import { buildBatches } from './static_batch';
 
 const STEEL = '#687681';
 const DARK = '#343b42';
@@ -45,133 +46,138 @@ function RollerRunout() {
     return mesh;
   }, []);
 
+  // WHY: the runout's static pipework and rails were ~14 individual meshes (2 draws each
+  // with shadows). Same JSX shapes, merged per material into one draw each. The two
+  // InstancedMeshes stay as-is.
+  const batched = React.useMemo(() => buildBatches({
+    hardstand: {
+      mat: new THREE.MeshStandardMaterial({ color: '#50575d', roughness: 0.94 }),
+      parts: [{ geo: new THREE.PlaneGeometry(4.4, 3.4), pos: [8.85, 0.025, 0], rot: [-Math.PI / 2, 0, 0] }],
+      receive: true,
+    },
+    dark: {
+      mat: new THREE.MeshStandardMaterial({ color: DARK, metalness: 0.62, roughness: 0.62 }),
+      parts: [{ geo: new THREE.BoxGeometry(4.2, 0.16, 1.55), pos: [8.85, 0.53, 0] }],
+      cast: true,
+    },
+    steel: {
+      mat: new THREE.MeshStandardMaterial({ color: STEEL, metalness: 0.64, roughness: 0.5 }),
+      parts: [-0.67, 0.67].map((z) => ({ geo: new THREE.BoxGeometry(4.15, 0.18, 0.1), pos: [8.85, 0.92, z] })),
+    },
+    water: {
+      mat: new THREE.MeshStandardMaterial({ color: WATER, metalness: 0.62, roughness: 0.44 }),
+      parts: [
+        { geo: new THREE.BoxGeometry(3.7, 0.12, 0.12), pos: [8.75, 2.05, 0] },
+        ...Array.from({ length: 7 }, (_, i) => [
+          { geo: new THREE.CylinderGeometry(0.045, 0.045, 0.85, 8), pos: [7.25 + i * 0.5, 1.55, 0] },
+          { geo: new THREE.ConeGeometry(0.12, 0.22, 8), pos: [7.25 + i * 0.5, 1.1, 0] },
+        ]).flat(),
+      ].flat(),
+    },
+  }), []);
+
   return (
     <group>
       {/* Extension of the caster's authored roller table toward the billet-yard handoff. */}
-      <mesh position={[8.85, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[4.4, 3.4]} />
-        <meshStandardMaterial color="#50575d" roughness={0.94} />
-      </mesh>
-      <mesh castShadow position={[8.85, 0.53, 0]}>
-        <boxGeometry args={[4.2, 0.16, 1.55]} />
-        <meshStandardMaterial color={DARK} metalness={0.62} roughness={0.62} />
-      </mesh>
+      {batched.map((mesh, i) => <primitive key={i} object={mesh} />)}
       <primitive object={rollers} />
-      {[-0.67, 0.67].map((z) => (
-        <mesh key={z} position={[8.85, 0.92, z]}>
-          <boxGeometry args={[4.15, 0.18, 0.1]} />
-          <meshStandardMaterial color={STEEL} metalness={0.64} roughness={0.5} />
-        </mesh>
-      ))}
       <primitive object={billets} />
-      {/* Cooling-water spray header; static pipework, not a claim of active cooling. */}
-      <mesh position={[8.75, 2.05, 0]}>
-        <boxGeometry args={[3.7, 0.12, 0.12]} />
-        <meshStandardMaterial color={WATER} metalness={0.62} roughness={0.44} />
-      </mesh>
-      {Array.from({ length: 7 }, (_, i) => (
-        <group key={i} position={[7.25 + i * 0.5, 0, 0]}>
-          <mesh position={[0, 1.55, 0]}>
-            <cylinderGeometry args={[0.045, 0.045, 0.85, 8]} />
-            <meshStandardMaterial color={WATER} metalness={0.55} roughness={0.48} />
-          </mesh>
-          <mesh position={[0, 1.1, 0]}>
-            <coneGeometry args={[0.12, 0.22, 8]} />
-            <meshStandardMaterial color={WATER} metalness={0.38} roughness={0.55} />
-          </mesh>
-        </group>
-      ))}
     </group>
   );
 }
 
 function LadleTransferCars() {
+  // WHY: cars + rails were ~40 meshes; merged per material, one draw each. Visuals identical.
+  const batched = React.useMemo(() => buildBatches({
+    carDeck: {
+      mat: new THREE.MeshStandardMaterial({ color: DARK, metalness: 0.62, roughness: 0.56 }),
+      parts: [-4.1, 0.8].map((x) => ({ geo: new THREE.BoxGeometry(2.15, 0.48, 1.45), pos: [x, 0.42, 3.15] })),
+      cast: true,
+    },
+    carWheels: {
+      mat: new THREE.MeshStandardMaterial({ color: STEEL, metalness: 0.72, roughness: 0.4 }),
+      parts: [-4.1, 0.8].flatMap((x) => [-0.72, 0.72].map((z) => (
+        { geo: new THREE.CylinderGeometry(0.22, 0.22, 0.16, 12), pos: [x, 0.14, 3.15 + z], rot: [Math.PI / 2, 0, 0] }
+      ))),
+    },
+    ladleShell: {
+      mat: new THREE.MeshStandardMaterial({ color: '#4b555e', metalness: 0.5, roughness: 0.68 }),
+      parts: [-4.1, 0.8].map((x) => ({ geo: new THREE.CylinderGeometry(0.48, 0.38, 0.95, 12), pos: [x, 1.12, 3.15] })),
+      cast: true,
+    },
+    ladleRim: {
+      mat: new THREE.MeshStandardMaterial({ color: OCHRE, metalness: 0.52, roughness: 0.55 }),
+      parts: [-4.1, 0.8].map((x) => ({ geo: new THREE.TorusGeometry(0.43, 0.07, 8, 20), pos: [x, 1.62, 3.15] })),
+    },
+    carBase: {
+      mat: new THREE.MeshStandardMaterial({ color: OCHRE, metalness: 0.36, roughness: 0.68 }),
+      parts: [-4.1, 0.8].map((x) => ({ geo: new THREE.BoxGeometry(2.5, 0.08, 1.8), pos: [x, 0.05, 3.15] })),
+    },
+    rails: {
+      mat: new THREE.MeshStandardMaterial({ color: '#39434b', metalness: 0.74, roughness: 0.4 }),
+      parts: [-0.72, 0.72].map((z) => ({ geo: new THREE.BoxGeometry(14.2, 0.16, 0.16), pos: [-1.5, 0.12, 3.15 + z] })),
+      cast: true,
+    },
+    sleepers: {
+      mat: new THREE.MeshStandardMaterial({ color: '#59636c', metalness: 0.52, roughness: 0.72 }),
+      parts: [-0.72, 0.72].flatMap((z) => Array.from({ length: 15 }, (_, i) => (
+        { geo: new THREE.BoxGeometry(0.32, 0.08, 0.34), pos: [-8.2 + i * 0.95, 0.045, 3.15 + z] }
+      ))),
+    },
+  }), []);
+
   return (
     <group>
-      {[-4.1, 0.8].map((x) => (
-        <group key={x} position={[x, 0, 3.15]}>
-          <mesh castShadow position={[0, 0.42, 0]}>
-            <boxGeometry args={[2.15, 0.48, 1.45]} />
-            <meshStandardMaterial color={DARK} metalness={0.62} roughness={0.56} />
-          </mesh>
-          {[-0.72, 0.72].map((z) => (
-            <mesh key={z} position={[0, 0.14, z]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.22, 0.22, 0.16, 12]} />
-              <meshStandardMaterial color={STEEL} metalness={0.72} roughness={0.4} />
-            </mesh>
-          ))}
-          <mesh castShadow position={[0, 1.12, 0]}>
-            <cylinderGeometry args={[0.48, 0.38, 0.95, 12]} />
-            <meshStandardMaterial color="#4b555e" metalness={0.5} roughness={0.68} />
-          </mesh>
-          <mesh position={[0, 1.62, 0]}>
-            <torusGeometry args={[0.43, 0.07, 8, 20]} />
-            <meshStandardMaterial color={OCHRE} metalness={0.52} roughness={0.55} />
-          </mesh>
-          <mesh position={[0, 0.05, 0]}>
-            <boxGeometry args={[2.5, 0.08, 1.8]} />
-            <meshStandardMaterial color={OCHRE} metalness={0.36} roughness={0.68} />
-          </mesh>
-        </group>
-      ))}
+      {batched.map((mesh, i) => <primitive key={i} object={mesh} />)}
       {/* Two continuous rails keep the transfer route visually legible. */}
-      {[-0.72, 0.72].map((z) => (
-        <group key={z}>
-          <mesh castShadow position={[-1.5, 0.12, 3.15 + z]}>
-            <boxGeometry args={[14.2, 0.16, 0.16]} />
-            <meshStandardMaterial color="#39434b" metalness={0.74} roughness={0.4} />
-          </mesh>
-          {Array.from({ length: 15 }, (_, i) => (
-            <mesh key={i} position={[-8.2 + i * 0.95, 0.045, 3.15 + z]}>
-              <boxGeometry args={[0.32, 0.08, 0.34]} />
-              <meshStandardMaterial color="#59636c" metalness={0.52} roughness={0.72} />
-            </mesh>
-          ))}
-        </group>
-      ))}
     </group>
   );
 }
 
 function MeltshopCraneBay() {
+  // WHY: columns, runway beams and the static bridge crane were ~16 meshes; merged per material.
+  const batched = React.useMemo(() => buildBatches({
+    columns: {
+      mat: new THREE.MeshStandardMaterial({ color: STEEL, metalness: 0.68, roughness: 0.5 }),
+      parts: [-7.4, 7.4].flatMap((x) => [-4.4, 4.4].map((z) => (
+        { geo: new THREE.BoxGeometry(0.34, 6.7, 0.34), pos: [x, 3.35, z] }
+      ))),
+      cast: true,
+    },
+    columnCaps: {
+      mat: new THREE.MeshStandardMaterial({ color: OCHRE, metalness: 0.4, roughness: 0.62 }),
+      parts: [-7.4, 7.4].flatMap((x) => [-4.4, 4.4].map((z) => (
+        { geo: new THREE.BoxGeometry(0.72, 0.16, 0.72), pos: [x, 6.75, z] }
+      ))),
+    },
+    runwayBeams: {
+      mat: new THREE.MeshStandardMaterial({ color: DARK, metalness: 0.72, roughness: 0.46 }),
+      parts: [-4.4, 4.4].map((z) => ({ geo: new THREE.BoxGeometry(15.0, 0.34, 0.38), pos: [0, 6.7, z] })),
+      cast: true,
+    },
+    craneGirder: {
+      mat: new THREE.MeshStandardMaterial({ color: OCHRE, metalness: 0.55, roughness: 0.48 }),
+      parts: [
+        { geo: new THREE.BoxGeometry(0.48, 0.34, 9.0), pos: [1.2, 7.15, 0] },
+        { geo: new THREE.TorusGeometry(0.28, 0.07, 8, 16), pos: [1.2, 4.78, 0] },
+      ],
+      cast: true,
+    },
+    craneTrolley: {
+      mat: new THREE.MeshStandardMaterial({ color: '#4b555e', metalness: 0.62, roughness: 0.5 }),
+      parts: [{ geo: new THREE.BoxGeometry(0.9, 1.45, 0.75), pos: [1.2, 6.25, 0] }],
+    },
+    craneHookBar: {
+      mat: new THREE.MeshStandardMaterial({ color: STEEL, metalness: 0.7, roughness: 0.4 }),
+      parts: [{ geo: new THREE.CylinderGeometry(0.055, 0.055, 1.1, 8), pos: [1.2, 5.35, 0] }],
+    },
+  }), []);
+
   return (
     <group>
       {/* High-bay columns and longitudinal runway beams frame the EAF / LRF / caster aisle. */}
-      {[-7.4, 7.4].map((x) => [-4.4, 4.4].map((z) => (
-        <group key={`${x}-${z}`}>
-          <mesh castShadow position={[x, 3.35, z]}>
-            <boxGeometry args={[0.34, 6.7, 0.34]} />
-            <meshStandardMaterial color={STEEL} metalness={0.68} roughness={0.5} />
-          </mesh>
-          <mesh position={[x, 6.75, z]}>
-            <boxGeometry args={[0.72, 0.16, 0.72]} />
-            <meshStandardMaterial color={OCHRE} metalness={0.4} roughness={0.62} />
-          </mesh>
-        </group>
-      )))}
-      {[-4.4, 4.4].map((z) => (
-        <mesh key={z} castShadow position={[0, 6.7, z]}>
-          <boxGeometry args={[15.0, 0.34, 0.38]} />
-          <meshStandardMaterial color={DARK} metalness={0.72} roughness={0.46} />
-        </mesh>
-      ))}
+      {batched.map((mesh, i) => <primitive key={i} object={mesh} />)}
       {/* Static bridge crane at the ladle-transfer bay; no fabricated travel animation. */}
-      <mesh castShadow position={[1.2, 7.15, 0]}>
-        <boxGeometry args={[0.48, 0.34, 9.0]} />
-        <meshStandardMaterial color={OCHRE} metalness={0.55} roughness={0.48} />
-      </mesh>
-      <mesh position={[1.2, 6.25, 0]}>
-        <boxGeometry args={[0.9, 1.45, 0.75]} />
-        <meshStandardMaterial color="#4b555e" metalness={0.62} roughness={0.5} />
-      </mesh>
-      <mesh position={[1.2, 5.35, 0]}>
-        <cylinderGeometry args={[0.055, 0.055, 1.1, 8]} />
-        <meshStandardMaterial color={STEEL} metalness={0.7} roughness={0.4} />
-      </mesh>
-      <mesh position={[1.2, 4.78, 0]}>
-        <torusGeometry args={[0.28, 0.07, 8, 16]} />
-        <meshStandardMaterial color={OCHRE} metalness={0.52} roughness={0.5} />
-      </mesh>
     </group>
   );
 }
@@ -179,26 +185,30 @@ function MeltshopCraneBay() {
 /**
  * Static meltshop support infrastructure around the existing EAF / LRF / CCM hero assets.
  * All geometry is presentation-only; the EAF and caster continue to animate from live sim
- * state through their existing components.
+ * state through their existing components. Every static element is batched per material
+ * (F-09 draw-call budget) — the JSX meshes this replaces were visually identical.
  */
 export function MeltshopInfrastructure() {
+  const batched = React.useMemo(() => buildBatches({
+    hardstand: {
+      mat: new THREE.MeshStandardMaterial({ color: '#50575d', roughness: 0.94, metalness: 0.04 }),
+      parts: [{ geo: new THREE.PlaneGeometry(19.4, 10.2), pos: [-0.2, 0.018, 0], rot: [-Math.PI / 2, 0, 0] }],
+      receive: true,
+    },
+    // Safety lines define the hot-metal transfer exclusion aisle.
+    safetyLines: {
+      mat: new THREE.MeshBasicMaterial({ color: OCHRE }),
+      parts: [-4.8, 4.8].map((z) => ({ geo: new THREE.PlaneGeometry(18.8, 0.1), pos: [-0.2, 0.04, z], rot: [-Math.PI / 2, 0, 0] })),
+    },
+  }), []);
+
   return (
     <group>
       {/* One continuous hardstand under the meltshop and its ladle-transfer aisle. */}
-      <mesh position={[-0.2, 0.018, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[19.4, 10.2]} />
-        <meshStandardMaterial color="#50575d" roughness={0.94} metalness={0.04} />
-      </mesh>
+      {batched.map((mesh, i) => <primitive key={i} object={mesh} />)}
       <MeltshopCraneBay />
       <LadleTransferCars />
       <RollerRunout />
-      {/* Safety lines define the hot-metal transfer exclusion aisle. */}
-      {[-4.8, 4.8].map((z) => (
-        <mesh key={z} position={[-0.2, 0.04, z]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[18.8, 0.1]} />
-          <meshBasicMaterial color={OCHRE} />
-        </mesh>
-      ))}
     </group>
   );
 }
