@@ -1,0 +1,34 @@
+name: CI
+
+# README claims CI exists. This file is what makes that claim true. The commands below
+# are the same three npm scripts an agent runs by hand on this machine (AGENTS.md sec.3);
+# nothing here adds a dependency or a new tool.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      # playwright is a devDependency used only by the ad-hoc probe scripts; the test
+      # suite needs no browser, so do not spend CI time downloading one.
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: install
+        run: npm ci
+      - name: test
+        run: npm test
+      - name: build
+        run: npm run build:fullplant
