@@ -1,7 +1,7 @@
 # Godot editor cache — never commit
 godot/.godot/
 godot/scratch_run.log
-.gitignore: scratch logs
+# scratch logs
 
 # Hermes scratch & junk
 .cache/
@@ -37,6 +37,8 @@ twin_*.log
 godot/bin/
 
 # archived out of GitHub repo (option A slim rebuild, 2026-11-18) — kept on disk
+# godot/ is the frozen legacy Godot prototype (active development is the web app): the whole
+# tree, including project.godot and the .gd sources, stays out of git on purpose.
 assets_incoming/
 godot/
 docs/archive/
@@ -55,3 +57,20 @@ inbox/
 
 # Internal working notes (audits, handoffs, review drafts) — never publish to the public repo
 docs/_local/
+
+# docs/evidence/ policy (hygiene audit 30.12): this directory IS the published verification
+# record - 96 files already tracked (70 PNG, 17 JSON, 7 log, 2 md) across 16 stage dirs.
+# Deliberately NO ignore rule here: new stage evidence is committed together with its stage.
+
+# one-off probe/analysis scratch, kept on disk, never published (hygiene audit 30.12)
+web/scripts/_*.mjs
+web/scripts/_*.cjs
+web/scripts/_*.js
+
+# stray scratch tree from a mis-rooted absolute path (web/c/Users/.../cache/scratch/onb.cjs);
+# the generic cache/ rule above happens to hide it today - make it explicit.
+web/c/
+
+# stray copy of web/src/ports/fullplant/browser/main.tsx (blob bc7004a1 already in history
+# at db08cc4) - kept on disk, not published
+/twin_branch_main.tsx
