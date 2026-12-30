@@ -4,7 +4,7 @@
 
 Steel Tycoon is a tycoon/management sim built for fun first and learning second. You start with an empty plot of land beside the water and build a DRI-EAF long-products plant one piece at a time: jetty, yards, direct-reduction plant, electric arc furnace, ladle furnace, caster, rolling mill, dispatch. Every piece of equipment you place pops an information card with real engineering numbers — throughput bands, capex/opex ranges, bottleneck warnings — sourced from public industry references (worldsteel, GAST, vendor literature) and calibrated against 16 years of hands-on steel-mill operations experience.
 
-> **Status:** playable browser prototype. The full-plant "play home" (Slice 1 → Level-1 quests → guided build chain) runs on React + Three.js with a deterministic tick-based simulation. Five slice simulations are complete and under regression; integration into one persistent game is the active roadmap phase.
+> **Status:** playable browser prototype. The full-plant "play home" (onboarding quest chain → guided build → live operation of all five slice sims in one persistent world) runs on React + Three.js with a deterministic tick-based simulation. Chapters 1–5 of the six-chapter plan are objective-complete, chapter 6 (juice + learning layer) is in progress, and CI runs the suite plus the production build.
 
 ---
 
@@ -100,24 +100,26 @@ web/                         # the web app (TypeScript, React, Three.js, Vite)
                              #       hud.tsx, layout.ts
     slice1..slice5/          #     per-slice browser scenes + sim.ts (+ shared TS ports)
     economics/ production_core/ sustainability/   # domain ports with parity tests
-  tests/                     #   vitest regression suite (22 files / 177 tests)
+  tests/                     #   vitest regression suite (39 files / 332 tests)
 docs/                        # PLAN_FORGED.md (active plan), specs, audits, frozen history
 STATE.md / DECISIONS.md      # session opener + settled-decisions ledger
 ```
 
 ## Running the web app
 
-Requirements: Node.js 20+ and npm. From `web/`:
+Requirements: Node.js 20+ and npm. Every command below is verified on Node v24.13.0 / npm 11.6.2,
+the same major version the CI workflow runs. From `web/`:
 
 ```bash
 npm install
 
 # full-plant play home (the main game surface)
-npx vite --config src/ports/fullplant/browser/vite.fullplant.config.ts
-# → http://localhost:5178
+npm run dev:fullplant
+# → http://localhost:5178   (Vite binds ::1, so http://127.0.0.1:5178 is refused)
 
 # production build of the play home
-npx vite build --config src/ports/fullplant/browser/vite.fullplant.config.ts
+npm run build:fullplant
+# → src/ports/fullplant/browser/dist/ (gitignored; the chunk-size warning is expected)
 ```
 
 Individual slice scenes have their own entry points under `web/src/ports/sliceN/browser/` (each with an `index.html` and, where present, a dedicated Vite config).
@@ -126,12 +128,17 @@ Individual slice scenes have their own entry points under `web/src/ports/sliceN/
 
 ```bash
 cd web
-npx vitest run --root .
+npm test
 ```
 
-- **22 test files / 177 tests** (`npm test`) covering construction, layout, gate checks, tick loop, inspection cards, inventory registry, save/load, onboarding sequencing, quest tracking, and per-slice parity against the Python mirrors.
+- **39 test files / 332 tests** (`npm test`, 645 ms measured on merged master 30.12) covering construction, layout, gate checks, tick loop, inspection cards, inventory registry, save/load, onboarding sequencing, quest tracking, and per-slice parity against the Python mirrors.
 - Parity discipline: slice logic is cross-checked between the TypeScript port and a headless Python mirror; material-balance error is asserted at 0.0000 in regression runs.
-- E2E smoke checks use Playwright against the running dev server (guided-build flow, quest completion, GLB reveal on build).
+- Visual and perf gates are **not** part of `npm test`. They run through ad-hoc Playwright scripts in
+  `web/scripts/` (`perf_probe.mjs` plus the `s*_*.mjs` stage probes) against a `vite preview` of the
+  production build; Playwright is a devDependency with no npm script of its own. Each gate’s output is
+  committed as `fps_*.png` + `perf_*.json` pairs under `docs/evidence/<stage>/`.
+- CI (`.github/workflows/ci.yml`) runs `npm ci` → `npm test` → `npm run build:fullplant` on Node 24 for
+  every push to `master` and every pull request. It does not run the perf/visual probes.
 
 ## Design principles
 
@@ -146,8 +153,8 @@ npx vitest run --root .
 
 The authoritative plan lives in `docs/PLAN_FORGED.md` (the six-chapter refurbishment plan — it overrides all earlier roadmaps); `docs/gameplay.md` remains the live gameplay concept layer. `docs/Raodmap V3.md` / `RoadMap_V2.md` are frozen history. Headlines:
 
-- **Now:** Stage 0 foundation — content published *(landed)*, docs reset + licensing split, commissioning fix, scene relight (lighting/palette/fog), persistence v2.
-- **Next:** the six chapters of the material route (Ore Belt → Heat → Route → Cast → Mills → Shipment), one procedural hero model per chapter gate.
+- **Now:** the six chapters of the material route (Ore Belt → Heat → Route → Cast → Mills → Shipment) — chapters 1–5 objective-complete, one procedural hero model per chapter gate, chapter 6 (juice + learning layer) in progress, with SME sensory verdicts arriving stage by stage.
+- **Next:** finish chapter 6, then the owner-gated follow-ups: perf pass 07 (the meltshop and rolling-mill draw mass) and closing the ≤150 visible-mesh guideline, currently at 173.
 - **Later:** maintenance/TPM layer, energy as an upgrade axis, drill-in mill internals, mobile packaging.
 
 ## Tech stack
@@ -158,7 +165,7 @@ The authoritative plan lives in `docs/PLAN_FORGED.md` (the six-chapter refurbish
 | App shell | TypeScript, React, Vite |
 | Simulation | Deterministic tick engine (TypeScript), Python mirror implementations for regression parity |
 | Content | JSON with schema validation (`content/schema/`) |
-| Tests | Vitest (unit + parity), Playwright (E2E smoke) |
+| Tests | Vitest (unit + parity) — 39 files / 332 tests; Playwright drives the ad-hoc perf/visual probes |
 
 ## License
 
