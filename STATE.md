@@ -32,7 +32,10 @@ No-rush iterative cadence, one Go-gated micro-step at a time.
   longer on disk: the 815.8 MB frozen prototype was deleted 30.12 after proving `git grep godot/ --
   web/` = 0 files; its only copies are `master-legacy` and the bundle. Never re-materialise it.
 - CI: `.github/workflows/ci.yml` (PR #7, 30.12) runs `npm ci` → `npm test` →
-  `npm run build:fullplant` on Node 24, on pushes to `master` and on every PR.
+  `npm run build:fullplant` on Node 24, on pushes to `master` and on every PR. Triggers fire but GitHub
+  has never executed one: 5 runs on 30.12, all `status=queued`, conclusion empty. Actions enabled /
+  billing is an OWNER-side check (https://github.com/settings/billing); suite + build are run by hand here
+  until it dispatches.
 
 ## Current position (FORGED plan)
 Stages 0–5 objective work is CLOSED; Stage 6 (juice + learning layer) is in progress. One line
@@ -100,6 +103,22 @@ each — the measured record of every gate is in `DECISIONS.md` and `docs/eviden
   home mill and dispatch ROIs change **0 px** between stills where the port changes **633–11,621 px**.
   Wiring the tonnage through and porting the motion to the home renderer are owner decisions, not fixes to
   make unasked. Method + evidence: `docs/evidence/s54/`, `docs/evidence/s55/`.
+
+## Where the session paused (30.12) — resume here
+- Two PRs open, both `mergeable=MERGEABLE` / `mergeStateStatus=UNSTABLE` because checks never start;
+  merging is the owner's call, never the agent's: **PR #9 `7ff6c28`** (D-11 record + pinned test) and
+  **PR #10 `2a7809f`** (S5.4/S5.5 evidence + this file's two blocks above). Work branch is
+  `codex/s54-s55-evidence-pass-01`; local `master` = `origin/master` = `750f0d5`.
+- Nothing runs unattended while paused: no session goal, no timer, no server (5210/4178 verified free).
+  The next action is an owner ruling, not agent work — merge calls, the 10 sensory verdicts
+  (`docs/_local/sme_verdict_sheet.md`), CI Actions/billing, the private-repo flip, and the three rulings
+  this evidence forces: wire slice4 tonnage into slice5 at home or state the mill feeds itself; port the
+  roll-bar/truck motion to the home renderer or accept a static home; is one animated truck per 120-tick
+  scenario enough to sign S5.5 (and S5.4)?
+- Do NOT re-run the S5.4/S5.5 probes just to look: the prose numbers in both `method.md` files come from
+  the committed stills, so any re-run has to be re-measured and the notes patched in the same pass.
+  Plan of record: DSH Timeline tree `tree-81d5fa4daa420be8`; deep resume notes in the untracked
+  `docs/_local/handoff_2026-12-30_pause-01.md`.
 
 ## The game as it plays today
 Fullplant app (`web/src/ports/fullplant`; `npm run dev:fullplant` → `http://localhost:5178`).
