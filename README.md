@@ -100,7 +100,7 @@ web/                         # the web app (TypeScript, React, Three.js, Vite)
                              #       hud.tsx, layout.ts
     slice1..slice5/          #     per-slice browser scenes + sim.ts (+ shared TS ports)
     economics/ production_core/ sustainability/   # domain ports with parity tests
-  tests/                     #   vitest regression suite (39 files / 332 tests)
+  tests/                     #   vitest regression suite (40 files / 334 tests)
 docs/                        # PLAN_FORGED.md (active plan), specs, audits, frozen history
 STATE.md / DECISIONS.md      # session opener + settled-decisions ledger
 ```
@@ -131,7 +131,7 @@ cd web
 npm test
 ```
 
-- **39 test files / 332 tests** (`npm test`, 645 ms measured on merged master 30.12) covering construction, layout, gate checks, tick loop, inspection cards, inventory registry, save/load, onboarding sequencing, quest tracking, and per-slice parity against the Python mirrors.
+- **40 test files / 334 tests** (`npm test`, 1.84 s measured 30.12) covering construction, layout, gate checks, tick loop, inspection cards, inventory registry, save/load, onboarding sequencing, quest tracking, and per-slice parity against the Python mirrors.
 - Parity discipline: slice logic is cross-checked between the TypeScript port and a headless Python mirror; material-balance error is asserted at 0.0000 in regression runs.
 - Visual and perf gates are **not** part of `npm test`. They run through ad-hoc Playwright scripts in
   `web/scripts/` (`perf_probe.mjs` plus the `s*_*.mjs` stage probes) against a `vite preview` of the
@@ -165,7 +165,7 @@ The authoritative plan lives in `docs/PLAN_FORGED.md` (the six-chapter refurbish
 | App shell | TypeScript, React, Vite |
 | Simulation | Deterministic tick engine (TypeScript), Python mirror implementations for regression parity |
 | Content | JSON with schema validation (`content/schema/`) |
-| Tests | Vitest (unit + parity) — 39 files / 332 tests; Playwright drives the ad-hoc perf/visual probes |
+| Tests | Vitest (unit + parity) — 40 files / 334 tests; Playwright drives the ad-hoc perf/visual probes |
 
 ## License
 
