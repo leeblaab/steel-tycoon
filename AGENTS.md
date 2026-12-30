@@ -21,6 +21,7 @@ Yasser is owner and steel SME: domain corrections from him are ground truth; wor
 | `npm run build:fullplant` | clean in 397 ms; output `src/ports/fullplant/browser/dist/` (gitignored; chunk-size warning is expected) |
 | `gh pr list` | works from inside the repo, signed in as `leeblaab` |
 
+Only those three npm scripts exist in `web/package.json`. The other ports build by hand — `npx vite build --config vite.hub.config.ts` / `vite.slice3.config.ts` / `vite.slice4.config.ts` / `vite.config.ts` (slice1) and the slice2/slice5 configs inside their port dirs — and most write scratch output into gitignored `web/cache/`.
 Ports: **5178** fullplant (verified). 5173 slice1 · 5174 slice2 · 5175 slice4 · 5176 slice3 · 5179 slice5 come from `start_digital_twin*.bat` and were **not** started by me. 4210 is `node scripts/serve_dist.mjs [port]`; 4173/4178 are `vite preview` ports used by probe scripts.
 Perf and visual gates run through `web/scripts/perf_probe.mjs` (and the `s*_*.mjs` stage probes) against a `vite preview` of the production build.
 Anything you start you must stop: `Get-NetTCPConnection -LocalPort 5178 -State Listen` then kill the owning process.
@@ -33,7 +34,7 @@ Anything you start you must stop: `Get-NetTCPConnection -LocalPort 5178 -State L
 - `tools/blender/` — procedural hero generators (`drp_shaft.py`, `eaf_hero.py`, `hero_ccm.py`, `hero_rebar_mill.py`, `hero_gantry_yard.py`, `hero_truck.py`, `steelx_hero_lib.py`).
 - `scripts/` — asset-pipeline helpers only (`watchdog.py` is gitignored).
 
-**`godot/` and `assets_incoming/` are gitignored on purpose** (816 MB and 742 MB on disk; `.gitignore:41` and `:22`/`:40`). `godot/project.godot`, the `.gd` and `.tscn` files are untracked **by choice, not by loss**: never `git add` them, never report them as missing or "lost", never try to repair a build by finding them in git. `content/_vendor/cc0/` model kits work the same way — kits on disk, hash manifest + inventory JSON in git.
+**`assets_incoming/` is gitignored on purpose** (742 MB on disk). **`godot/` is no longer on disk at all**: the 815.8 MB frozen legacy prototype was deleted on 30.12 after measuring that nothing under `web/` references it (`git grep godot/ -- web/` = 0 files) and hashing its 62 source files identical to `master-legacy~1`. Its only copies are the local branch `master-legacy` and the off-repo bundle recorded in the untracked `docs/_local/backups_2026-12-30.md`. Never restore it to "repair" a web build and never `git add` it if it reappears. `content/_vendor/cc0/` model kits work as before — kits on disk, hash manifest + inventory JSON in git.
 
 ## 5. Perf gates (from `STATE.md` / `DECISIONS.md`; sources stated, not averaged)
 - Draw calls/frame gate: **<= 224**.
@@ -48,7 +49,7 @@ Anything you start you must stop: `Get-NetTCPConnection -LocalPort 5178 -State L
 - Commit subject uses a scoped prefix and the measured delta: `docs(state,decisions):`, `docs(visual):`, `feat(fullplant):`, `fix(fullplant):`, `perf(fullplant):` — e.g. `perf(fullplant): batch static JSX props + merge GLB sub-meshes per material (F-09)`.
 - One PR per work stream, merged to `master` with `--no-ff` after the verification gate, then the remote branch is deleted (PR #1, PR #2 are the pattern).
 - Hero-swap law (F-06): add the new GLB, delete the old one, validate the budget — in ONE gated commit; the repo shrinks monotonically.
-- Never rewrite history: no rebase, `reset`, `commit --amend`, `push --force`, `filter-branch`. Remote `master` is the slim orphan history; the full old history lives only on the local branch `master-legacy`.
+- Never rewrite history: no rebase, `reset`, `commit --amend`, `push --force`, `filter-branch`. Remote `master` is the slim orphan history; the full old history lives only on the local branch `master-legacy`, which since 30.12 is also mirrored off-repo by a verified `git bundle` — that bundle is the safety copy, the branch is not. Merged remote branches get deleted per this convention: as of 30.12 `origin` carries `master` only.
 
 ## 7. Licensing discipline
 - The repo is **public** (`leeblaab/steel-tycoon`); flipping it private is a pending owner action (`STATE.md:22`). Assume anything you commit is published.
@@ -59,7 +60,7 @@ Anything you start you must stop: `Get-NetTCPConnection -LocalPort 5178 -State L
 
 ## 8. Do not
 - Do not run `start_digital_twin.bat` or `start_digital_twin_v2.bat`: they spawn six detached Vite servers on 5173–5179 and leave them running. Start one server when you need one.
-- Do not `git add` `godot/`, `assets_incoming/`, `docs/archive/`, `docs/_local/`, `inbox/`, or the CC0 kits under `content/_vendor/cc0/`.
+- Do not `git add` `assets_incoming/`, `docs/archive/`, `docs/_local/`, `inbox/`, or the CC0 kits under `content/_vendor/cc0/`; do not re-materialise `godot/` in the working tree (the web app never referenced it).
 - Do not edit generated output: `web/src/ports/*/browser/dist/`, `web/tmp/`, `web/shots/`.
 - Do not reformat, rename, or tidy files outside the change requested, and do not touch dependencies.
 - Do not rewrite git history or force-push.
@@ -69,5 +70,5 @@ Anything you start you must stop: `Get-NetTCPConnection -LocalPort 5178 -State L
 - Ports 5173–5176 and 5179: read from the launcher `.bat` files, never started by me; only 5178 was verified.
 - Playwright: README claims E2E smoke checks, but `web/package.json` has no `playwright` script (devDependency only); verification is done with the ad-hoc `web/scripts/probe_*.mjs` scripts.
 - `npm install` was not run here — `web/node_modules` was already present and the suite/build both worked.
-- The Godot half was never built or run in this session; `godot/bin/` is empty, so no editor binary is in the repo (Godot 4.7 per `godot/project.godot`).
-- `STATE.md:324` ("remote master head: S1.3 hero-swap, 20.11") contradicts `STATE.md:282` and reality (`git log -1` = `2455bd9`, in sync with `origin/master`); trust `git log`, not that line.
+- The Godot half left the disk on 30.12, so nothing about it is measurable here. Treat Godot claims in older docs as unverifiable history, not as a to-do.
+- `STATE.md` "Verified facts" used to claim remote master head = the 20.11 S1.3 hero-swap; it now records the measured head `8607b63`. Trust `git log -1` over any date-stamped sentence.

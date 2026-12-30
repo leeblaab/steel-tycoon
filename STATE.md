@@ -21,9 +21,18 @@ end goal; desktop/browser for now. No-rush iterative cadence, one Go-gated micro
 - Local: `C:\AI_LAB\SteelX` (branch `master` tracks origin).
 - GitHub: `leeblaab/steel-tycoon` — **PUBLIC during the audit window**; flip private after:
   `gh repo edit leeblaab/steel-tycoon --visibility private`.
-- Slim orphan history on remote (~60 MB). Full old history = local-only branch `master-legacy`.
-- On disk but untracked by design: `assets_incoming/`, `godot/`, `docs/archive/`, and the CC0
-  vendor model kits under `content/_vendor/cc0/` (hash manifest + inventory tracked in git instead).
+- Slim orphan history on remote (~60 MB). Full old history = local-only branch `master-legacy`,
+  mirrored since 30.12 by an off-repo git bundle `C:\AI_LAB\backups\steelx-legacy-2026-12-30.bundle`
+  (770.8 MB, `git bundle verify` OK / “records a complete history”). The bundle is the safety copy,
+  the branch is not; never push its contents into this public repo. Restore recipe:
+  `docs/_local/backups_2026-12-30.md` (untracked).
+- On disk but untracked by design: `assets_incoming/` (742 MB measured 30.12), `docs/archive/`, and
+  the CC0 vendor model kits under `content/_vendor/cc0/` (hash manifest + inventory tracked instead).
+  `godot/` is no longer on disk: the 815.8 MB frozen prototype was deleted 30.12 after proving that
+  no file under `web/` references it (`git grep godot/ -- web/` = 0 files).
+- Housekeeping 30.12: ~976 MB reclaimed on disk (`godot/` 815.8 MB, `web/cache/` 148.8 MB,
+  `cache/` 11.4 MB, `web/c/`, 7 stale `twin_*.log`, `Untitled 1.odt`); local `master` fast-forwarded
+  to `8607b63`; merged / never-pushed branches deleted after bundling — `origin` carries `master` only.
 
 ## Current position (FORGED plan)
 - **S0.1 DONE** — `content/` published in git (F-02): game JSON, cards, icons tracked; 160 MB
@@ -277,6 +286,10 @@ end goal; desktop/browser for now. No-rush iterative cadence, one Go-gated micro
     Blocked offline (host resolution fails). Recon done: `KTX2Loader` + basis transcoder
     present in `web/node_modules/three/examples/jsm`; ImageMagick + ffmpeg on PATH for
     KTX2 conversion; Poly Haven CC0 already credited in THIRD_PARTY.md.
+  - **UNRESOLVED — owner ruling needed:** this file's Stage-6 section says **S6.5 NOT STARTED**,
+    but `DECISIONS.md:191-211` records S6.5 **DONE** (23.11) with its KTX2/HDRI wiring, pitfalls and
+    perf-gate numbers. A settled decision is not reopened in chat or code (AGENTS.md §2), so nothing
+    here changes in code; Yasser rules which record stands and the losing line gets corrected.
   - **S6 sensory verdict PENDING** (audio + juice + cutaways are Yasser's to judge).
 - **PUSH PENDING:** local `master` is **ahead of origin by 2** (`06767c3`, `9af6b21`) —
   offline all of 23.11; push when back online. *(Cleared: pushed 06.12, remote master =
@@ -317,11 +330,12 @@ EAF/LF/CCM, slice5 mills); each is a pure tick engine with a Python mirror + par
 - Unknown values are asked, never invented.
 
 ## Verified facts (measured, not remembered — re-measure if in doubt)
-- Test suite: `cd web && npx vitest run --root .` → **39 files / 332 tests green** (re-measured
-  06.12 on master after PR #1 merge `8b8df5a`; +2 files / +10 tests from the codex pass).
-  (Prev: 37/322 at `9af6b21`, 23.11.)
+- Test suite: `cd web && npm test` → **39 files / 332 tests green**, 0.59 s (re-measured 30.12 on
+  master `8607b63`; prev 06.12 at `8b8df5a`, before that 37/322 at `9af6b21`, 23.11).
+- Build: `cd web && npm run build:fullplant` clean in 428 ms at `8607b63` (chunk-size warning expected).
 - Fresh-clone gate passed at S0.1 (stranger's clone builds and plays step 1).
-- Remote master head: S1.3 hero-swap commit (20.11) — in sync after push; `git log -1` for hash.
+- Remote master head: `8607b63` (PR #3 merge, 30.12) and local `master` is in sync with it (0 ahead /
+  0 behind). Trust `git log -1` over any date-stamped sentence in this file.
 - S1.3 perf (headless SwiftShader, relative deltas only): GLB download 16.5 MB, tris/frame 6.8k,
   visible meshes 143, fps 51. Baseline + after JSONs in `docs/evidence/s13/`.
 
