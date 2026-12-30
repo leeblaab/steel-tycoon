@@ -16,9 +16,9 @@ Yasser is owner and steel SME: domain corrections from him are ground truth; wor
 ## 3. Commands (cwd `web/`; each one run by an agent on this machine, Node v24.13.0 / npm 11.6.2)
 | Command | Measured result |
 |---|---|
-| `npm test` | `vitest run --root .` → 39 files / 332 tests green, 645 ms (re-measured on merged master 30.12) |
+| `npm test` | `vitest run --root .` → 40 files / 334 tests green, 1.84 s (re-measured 30.12; the new D-11 slice2 test walks the whole guided flow and costs 1.37 s of that) |
 | `npm run dev:fullplant` | Vite 8.3.4 ready in 274 ms; `http://localhost:5178/` → HTTP 200. It binds `::1`, so `http://127.0.0.1:5178` is refused |
-| `npm run build:fullplant` | clean in 340 ms (re-measured 30.12); output `src/ports/fullplant/browser/dist/` (gitignored; chunk-size warning is expected) |
+| `npm run build:fullplant` | clean in 320 ms (re-measured 30.12); output `src/ports/fullplant/browser/dist/` (gitignored; chunk-size warning is expected) |
 | `gh pr list` | works from inside the repo, signed in as `leeblaab` |
 
 Only those three npm scripts exist in `web/package.json`. The other ports build by hand — `npx vite build --config vite.hub.config.ts` / `vite.slice3.config.ts` / `vite.slice4.config.ts` / `vite.config.ts` (slice1) and the slice2/slice5 configs inside their port dirs — and most write scratch output into gitignored `web/cache/`.
@@ -52,7 +52,7 @@ Anything you start you must stop: `Get-NetTCPConnection -LocalPort 5178 -State L
 - Visible main-pass meshes at tap time: **<= 150** — **currently missed at 173**, knowingly: closing it needs
   the pass-07 merges the owner deferred. `join_named` in the hero lib and `static_batch`/`glb_merge` are how
   the number is held down.
-- Every stage: suite green (now 39 files / 332 tests), ledger closure at 1e-6 t, balance report < 0.01 t, one "still playable" smoke with zero console errors (F-09).
+- Every stage: suite green (now 40 files / 334 tests), ledger closure at 1e-6 t, balance report < 0.01 t, one "still playable" smoke with zero console errors (F-09).
 - Evidence goes in `docs/evidence/<stage>/` as `fps_*.png` + `perf_*.json` pairs, and the same numbers go in the commit message.
 
 ## 6. Git conventions

@@ -37,6 +37,7 @@ contracts carried forward from frozen docs.
 | D-08 | Revenue at dispatch outflow only (material actually sold); storage buffers must not hide the money problem | sim_loop_spec.md §2.6 |
 | D-09 | Eight settled gameplay directions: plant-manager role; transport visible-not-micromanaged; simple charge-priority EAF scheduling; accept/select-only orders; simple-first billet yard; rare-signalled-recoverable breakdowns; feedback-first sustainability; no irreversible campaign loss | gameplay.md §8 (recorded roadmap 19.10) |
 | D-10 | Content values are game-design placeholders flagged `sme_pending` unless SME-approved; no calibration loops; engineering figures = educational approximations from public industry sources, presented as ranges | roadmap content-JSON mark; README |
+| D-11 | slice2 is a **commissioned visual zone with no sim engine**: `slices['slice2'].loop === null`, it never ticks, and its route strips are a legend of the material route, NOT transfer edges. No content JSON, HUD or quest may read a slice2 production metric. Engine redesign is deferred, not forgotten; an engine enters only by an explicit owner Go that replaces this row | measured on `750f0d5` (session.ts:77/146/304, main.tsx:268/709-717, stream_highlight.ts:7-8) + owner Go 30.12 |
 
 ## Audit-derived entries (Qwen audits 1–2 — findings NOT yet verified by us; promote only after verification)
 None promoted yet. Verification candidates tracked in PLAN_FORGED stage work
@@ -298,3 +299,43 @@ stages; perf work rides on master). Evidence: docs/evidence/codex_pass02/.
   remaining mass and are the only route back to headroom and to ≤150 visible meshes. Do not start
   without a Go; if it runs, every merge is A/B'd at close cameras before commit, because those are
   the structures the player looks at up close.
+
+## Owner rulings 30.12 (close-out before the live test)
+
+Standing rule, stated once; it governs every future contradiction:
+
+- **Records rule (owner ruling 30.12): measured audit output beats prose.** When a measured record
+  and an older sentence elsewhere disagree, the record wins and the prose is void - "always rely on
+  your audit facts, ignore previous claims". Applied now to **S6.5**: the DONE record dated 23.11
+  (with its pitfalls and perf numbers) stands, and the old STATE.md "NOT STARTED" sentence is
+  deleted from that file rather than re-argued. Correct the stale sentence; never re-open settled
+  code or a closed stage gate to settle a wording dispute.
+
+Closed in the same round:
+
+- **pass 06 visual verdict: ACCEPTED (owner, 30.12).** The F-09 shadow/DRP look is signed off:
+  mill 0.00% / meltshop row 0.34% / jetty 0.47% / EAF 1.37% (ground-shadow loss, identical
+  silhouettes) plus the **DRP island 8.92%** material-finish shift, which is **accepted as a trade
+  and still not claimed as parity**. The pass-06 sensory verdict is CLOSED; the stage gate stays
+  closed (F-09: closed gates are not reopened). Evidence: `docs/evidence/f09_pass06/`.
+- **slice2: option A - record it, pin it, do not build it (owner Go 30.12).** Settled as **D-11**.
+  Code facts on `750f0d5`: `session.ts:77` "null for slice2 (no engine yet - pending redesign)",
+  `:146` `this.slices['slice2'] = { entry: null, loop: null, unlocked: false }`, `:304` "(slice2 -
+  no engine) never tick". What draws is `main.tsx:709-717` `ROUTE_LEGS` - one thin ground quad per
+  route leg coloured by the material that travels it (PLAN_FORGED section 2 device) plus
+  `stream_highlight.ts:7-8` for tap highlighting; the S6.1 audio pump (`main.tsx:268`) reads
+  `slices['slice2'].loop`, which is null, so that zone stays silent. Zero `slice2` hits under
+  `content/` and zero slice2 records in this ledger before D-11: no player-visible number was fake,
+  the defect was an unwritten decision. Now pinned by `web/tests/fullplant_slice2_record.test.ts`.
+  Building the engine stays deferred: TS engine + Python mirror + fixtures + parity + save/load +
+  quests, and draw mass straight into the <=150 visible-mesh guideline already knowingly missed at 173.
+- **Evidence gap found while preparing the SME queue (owner ordered the fix):** S5.4 (mill nod) and
+  S5.5 (shipment/weighbridge) had **no committed evidence at all** - no `docs/evidence/s54/`, no
+  `docs/evidence/s55/`, no probe script. Scope measured while writing them: in the **fullplant home**
+  the mill carries only the charge-gate slide + mouth glow (`main.tsx:1468-1479`) and the dispatch
+  truck is a **parked** GLB (`main.tsx:1502-1503`, its own comment: "motion stays in the standalone
+  slice renderer"), while the nod channels (bar threading the stands, elongation, cooling-bed
+  walk-out, hot-to-black fade, shear flash) and the weighbridge ticket exist only in the standalone
+  slice5 port (`slice5/browser/mill_flow.ts`, `ship_flow.ts`, `main.tsx:198-263`, `292-360`,
+  `496-515`). The probes therefore shoot both surfaces: standalone for the animation, fullplant for
+  what the guided player actually sees.

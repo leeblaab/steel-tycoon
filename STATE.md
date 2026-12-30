@@ -52,19 +52,22 @@ each — the measured record of every gate is in `DECISIONS.md` and `docs/eviden
 ### Open gates and verdicts waiting on the owner
 - **Sensory queue (10 pending, D-10):** S1.4, S2.1, S2.2, S3.1, S3.2, S4.1, S4.2, S5.4, S5.5, S6 —
   code + objective gates green; the look/feel verdict is Yasser's.
-- **Pass-06 shadow look:** A/B measured at five close cameras — mill 0.00% / meltshop row 0.34% /
-  jetty 0.47% / EAF 1.37% pixel change (ground-shadow loss, silhouettes identical) but DRP island
-  8.92%, where the colour-family merge also unified metalness/roughness and the shaft reads lighter
-  up close. Verdict pending; parity is NOT claimed. Evidence `docs/evidence/f09_pass06/`.
-- **Record contradiction needing an owner ruling:** this file used to say S6.5 NOT STARTED while
-  `DECISIONS.md` records it DONE (23.11) with its pitfalls and perf numbers. A settled decision is
-  not reopened in chat or code, so nothing changed here; Yasser rules which record stands.
+- **Pass-06 shadow look: CLOSED — accepted by the owner (30.12).** A/B at five close cameras
+  measured mill 0.00% / meltshop row 0.34% / jetty 0.47% / EAF 1.37% (ground-shadow loss, silhouettes
+  identical) and the DRP island at 8.92% material-finish shift — accepted as a trade, parity NOT
+  claimed. Record: `DECISIONS.md` “Perf pass 06”; evidence `docs/evidence/f09_pass06/`.
+- **Records rule (owner ruling 30.12): measured audit output beats prose.** When a measured record and
+  an older sentence disagree, the record wins and the sentence is deleted, not argued. Applied to
+  S6.5: the `DECISIONS.md` DONE record (23.11, with pitfalls + perf numbers) stands; the old
+  “NOT STARTED” line is gone from this file.
 - **Perf pass 07 DEFERRED by the owner (30.12, "keep as it is for now"):** meltshop (48 draws) and
   rolling mill (46 draws) hold the remaining mass and are the only route back to headroom and to
   the ≤150 visible-mesh guideline, still missed at 173. Do not start without a Go.
-- **slice2 reality gap:** the fullplant scene draws slice2 yards/streams while
-  `src/ports/slice2/session.ts` never ticks that engine in the fullplant flow. Docs-truth fix vs
-  real scope is the owner's call, not the agent's.
+- **slice2: settled as D-11 (owner Go 30.12).** slice2 is a commissioned visual zone with **no sim
+  engine** (`slices['slice2'].loop === null`, it never ticks); its route strips are a legend of the
+  material route, not transfer edges, and no quest or content JSON may read a slice2 production
+  metric. Pinned by `web/tests/fullplant_slice2_record.test.ts`. Engine redesign is deferred, not
+  forgotten — building it needs an explicit Go.
 
 ## Known debt (recorded, not fixed)
 - **No typecheck gate** (owner decision 30.12: leave it off). There is no tsconfig in the repo and
@@ -76,8 +79,8 @@ each — the measured record of every gate is in `DECISIONS.md` and `docs/eviden
   rig, so a red draw budget is still only caught by an agent remembering to measure.
 
 ## Verified facts (measured, not remembered — re-measure if in doubt)
-- `cd web && npm test` → **39 files / 332 tests green, 645 ms** (re-measured 30.12 on merged master).
-- `cd web && npm run build:fullplant` → clean in **340 ms** (chunk-size warning is expected).
+- `cd web && npm test` → **40 files / 334 tests green, 1.84 s** (re-measured 30.12; `tests/fullplant_slice2_record.test.ts` alone is 1.37 s because it walks the whole guided flow).
+- `cd web && npm run build:fullplant` → clean in **320 ms** (chunk-size warning is expected).
 - Draw calls/frame, fixed probe (`web/scripts/perf_probe.mjs`, headless SwiftShader, same rig,
   back-to-back): master `8607b63` **281.0 / 279.8** (mean 280.4, fps 18/24) → pass 06 `b19efb6`
   **217.0 / 220.9** (mean 219.0, fps 19/19). Gate ≤224: inside, worst-run headroom **3.1 draws**.
