@@ -11,8 +11,11 @@ import * as THREE from 'three';
  * shadow pass, oldest-built first inside each group.
  */
 
-/** Max meshes per group that keep castShadow (0 disables all but explicit keeps). */
-export const SHADOW_CAST_BUDGET = 6;
+/** Max meshes per group that keep castShadow (0 disables all but explicit keeps).
+ * Pass 06 note: 6 -> 4. The F-09 gate is 224 draws/frame and one directional light
+ * doubles every caster into the shadow pass; measured 92 shadow draws against 184 main.
+ */
+export const SHADOW_CAST_BUDGET = 4;
 /** Max meshes per group that keep receiveShadow. */
 export const SHADOW_RECEIVE_BUDGET = 3;
 
@@ -42,6 +45,41 @@ export function applyShadowBudget(
       else receives += 1;
     }
   });
+}
+
+/** Max meshes per hero GLB that keep castShadow (area-ranked; see below). */
+export const HERO_CAST_BUDGET = 3;
+
+/**
+ * F-09 pass 06: cap castShadow inside ONE built asset by world-space FOOTPRINT AREA
+ * rather than scene-graph order. finishIndustrialAsset turns every GLB sub-mesh into a
+ * shadow caster, so even after the per-material merge each hero still cost ~10 draws in
+ * the shadow pass (93 casters plant-wide against a single directional light). The
+ * largest meshes of an asset are its silhouette - vessel shell, ship hull, crane mast -
+ * and those are exactly the long shadows the visual spec asks for, so keep the N biggest
+ * casting and stop the rest. InstancedMeshes count once (their box spans all instances,
+ * so an instanced caster is normally kept). The name tie-break keeps the order
+ * deterministic across rebuilds. Returns the number of casters dropped.
+ */
+export function applyHeroShadowBudget(root: THREE.Object3D, budget = HERO_CAST_BUDGET): number {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  const size = new THREE.Vector3();
+  const casters: Array<{ mesh: THREE.Mesh; area: number }> = [];
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.castShadow || mesh.visible === false) return;
+    if (mesh.userData?.keepShadow) return;
+    if (!mesh.geometry?.attributes?.position) return;
+    box.setFromObject(mesh);
+    if (box.isEmpty()) return;
+    box.getSize(size);
+    casters.push({ mesh, area: 2 * (size.x * size.y + size.y * size.z + size.z * size.x) });
+  });
+  casters.sort((a, b) => b.area - a.area || String(a.mesh.name).localeCompare(String(b.mesh.name)));
+  let dropped = 0;
+  for (let i = Math.max(0, budget); i < casters.length; i++) { casters[i].mesh.castShadow = false; dropped += 1; }
+  return dropped;
 }
 
 /** Wrap a subtree: budget is applied once, after children mount. */
