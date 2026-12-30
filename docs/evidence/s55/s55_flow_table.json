@@ -1,0 +1,75 @@
+{
+ "stage": "S5.5 - shipment stage",
+ "how": "sim.ts + ship_flow.ts, with buildDispatchMoves/truckStateAt copied verbatim from the standalone scene (main.tsx:306-330); evaluated headless by this script",
+ "scenario": {
+  "ticks": 120,
+  "move_ticks": 3,
+  "bundle_t": 2,
+  "product_yard_capacity_t": 60
+ },
+ "moves": [
+  {
+   "startIdx": 67,
+   "startTick": 68,
+   "orderIdx": 2,
+   "order": "O3",
+   "tonnage": 9.8,
+   "ticket": "9.8 t",
+   "truck_slot": 0,
+   "frames": [
+    {
+     "idx": 67,
+     "tick": 68,
+     "truck_slot": 0,
+     "route_t": 0.333,
+     "ticket": "9.8 t",
+     "order": "O3",
+     "product_yard_t": 0,
+     "bundle_units": 0,
+     "bundle_loose_t": 0
+    },
+    {
+     "idx": 68,
+     "tick": 69,
+     "truck_slot": 0,
+     "route_t": 0.667,
+     "ticket": "9.8 t",
+     "order": "O3",
+     "product_yard_t": 0,
+     "bundle_units": 0,
+     "bundle_loose_t": 0
+    },
+    {
+     "idx": 69,
+     "tick": 70,
+     "truck_slot": 0,
+     "route_t": 1,
+     "ticket": "9.8 t",
+     "order": "O3",
+     "product_yard_t": 0,
+     "bundle_units": 0,
+     "bundle_loose_t": 0
+    },
+    {
+     "idx": 70,
+     "tick": 71,
+     "truck_slot": null,
+     "route_t": 0,
+     "ticket": null,
+     "order": null,
+     "product_yard_t": 0,
+     "bundle_units": 0,
+     "bundle_loose_t": 0
+    }
+   ]
+  }
+ ],
+ "pick_for_stills": [
+  {
+   "startIdx": 67,
+   "midIdx": 68,
+   "lastIdx": 70,
+   "ticket": "9.8 t"
+  }
+ ]
+}

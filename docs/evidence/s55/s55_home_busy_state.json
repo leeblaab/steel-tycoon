@@ -1,0 +1,67 @@
+{
+ "url": "http://localhost:4178/",
+ "script": "scripts/s54_s55_home_busy.mjs",
+ "subject": "dispatch_home_crane_busy",
+ "cam": {
+  "target": [
+   43.45,
+   1,
+   -13
+  ],
+  "view": [
+   0,
+   24,
+   12
+  ]
+ },
+ "note": "crane busy_task_id non-null before the pair",
+ "hunt": {
+  "plant_tick": 418,
+  "s5_tick": 18,
+  "built": true,
+  "mill": {
+   "busy": false,
+   "remaining_ticks": 0,
+   "batch_t": 10,
+   "phase": null,
+   "phase_progress": 0,
+   "route": "rebar"
+  },
+  "crane": {
+   "busy_task_id": "T2",
+   "remaining_ticks": 3
+  },
+  "product_yard_t": 0,
+  "billet_yard_t": 60,
+  "dispatched_t_total": 9.8
+ },
+ "still_a": {
+  "plant_tick": 419,
+  "s5_tick": 19,
+  "crane": {
+   "busy_task_id": "T2",
+   "remaining_ticks": 2
+  },
+  "product_yard_t": 0
+ },
+ "still_b": {
+  "plant_tick": 423,
+  "s5_tick": 23,
+  "built": true,
+  "mill": {
+   "busy": true,
+   "remaining_ticks": 2,
+   "batch_t": 10,
+   "phase": "cooling",
+   "phase_progress": 0.46666666666666634,
+   "route": "rebar"
+  },
+  "crane": {
+   "busy_task_id": null,
+   "remaining_ticks": 0
+  },
+  "product_yard_t": 0,
+  "billet_yard_t": 50,
+  "dispatched_t_total": 19.6
+ }
+}

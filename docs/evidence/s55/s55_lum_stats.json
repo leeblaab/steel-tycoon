@@ -1,0 +1,339 @@
+{
+ "what_this_measures": "Does a truck move through the dispatch ROI, and does a weighbridge ticket appear in the label ROI?",
+ "roi_truck_port": [
+  470,
+  445,
+  780,
+  575
+ ],
+ "roi_truck_home": [
+  760,
+  380,
+  950,
+  500
+ ],
+ "roi_ticket_port": [
+  540,
+  382,
+  680,
+  412
+ ],
+ "port_truck_pairs": [
+  {
+   "before": "s55_idx066.png",
+   "after": "s55_idx067.png",
+   "roi": [
+    470,
+    445,
+    780,
+    575
+   ],
+   "before_stats": {
+    "px": 40300,
+    "mean_lum": 35.25,
+    "max_lum": 129.1,
+    "hot_orange": 0
+   },
+   "after_stats": {
+    "px": 40300,
+    "mean_lum": 42.79,
+    "max_lum": 201.8,
+    "hot_orange": 4
+   },
+   "delta_gt24_brighter": 2828,
+   "delta_gt24_darker": 0,
+   "changed_px": 2828,
+   "changed_px_gt4_lum": 4057
+  },
+  {
+   "before": "s55_idx067.png",
+   "after": "s55_idx068.png",
+   "roi": [
+    470,
+    445,
+    780,
+    575
+   ],
+   "before_stats": {
+    "px": 40300,
+    "mean_lum": 42.79,
+    "max_lum": 201.8,
+    "hot_orange": 4
+   },
+   "after_stats": {
+    "px": 40300,
+    "mean_lum": 53.26,
+    "max_lum": 201.8,
+    "hot_orange": 0
+   },
+   "delta_gt24_brighter": 9596,
+   "delta_gt24_darker": 2025,
+   "changed_px": 11621,
+   "changed_px_gt4_lum": 19464
+  },
+  {
+   "before": "s55_idx068.png",
+   "after": "s55_idx069.png",
+   "roi": [
+    470,
+    445,
+    780,
+    575
+   ],
+   "before_stats": {
+    "px": 40300,
+    "mean_lum": 53.26,
+    "max_lum": 201.8,
+    "hot_orange": 0
+   },
+   "after_stats": {
+    "px": 40300,
+    "mean_lum": 43.32,
+    "max_lum": 201.8,
+    "hot_orange": 4
+   },
+   "delta_gt24_brighter": 2025,
+   "delta_gt24_darker": 9592,
+   "changed_px": 11617,
+   "changed_px_gt4_lum": 18774
+  },
+  {
+   "before": "s55_idx069.png",
+   "after": "s55_idx070.png",
+   "roi": [
+    470,
+    445,
+    780,
+    575
+   ],
+   "before_stats": {
+    "px": 40300,
+    "mean_lum": 43.32,
+    "max_lum": 201.8,
+    "hot_orange": 4
+   },
+   "after_stats": {
+    "px": 40300,
+    "mean_lum": 35.25,
+    "max_lum": 129.1,
+    "hot_orange": 0
+   },
+   "delta_gt24_brighter": 0,
+   "delta_gt24_darker": 2828,
+   "changed_px": 2828,
+   "changed_px_gt4_lum": 3288
+  },
+  {
+   "before": "s55_idx070.png",
+   "after": "s55_idx071.png",
+   "roi": [
+    470,
+    445,
+    780,
+    575
+   ],
+   "before_stats": {
+    "px": 40300,
+    "mean_lum": 35.25,
+    "max_lum": 129.1,
+    "hot_orange": 0
+   },
+   "after_stats": {
+    "px": 40300,
+    "mean_lum": 35.25,
+    "max_lum": 129.1,
+    "hot_orange": 0
+   },
+   "delta_gt24_brighter": 0,
+   "delta_gt24_darker": 0,
+   "changed_px": 0,
+   "changed_px_gt4_lum": 0
+  }
+ ],
+ "port_ticket_pairs": [
+  {
+   "before": "s55_idx066.png",
+   "after": "s55_idx067.png",
+   "roi": [
+    540,
+    382,
+    680,
+    412
+   ],
+   "before_stats": {
+    "px": 4200,
+    "mean_lum": 36.87,
+    "max_lum": 190.7,
+    "hot_orange": 0
+   },
+   "after_stats": {
+    "px": 4200,
+    "mean_lum": 40.6,
+    "max_lum": 190.7,
+    "hot_orange": 0
+   },
+   "delta_gt24_brighter": 460,
+   "delta_gt24_darker": 318,
+   "changed_px": 778,
+   "changed_px_gt4_lum": 1000
+  },
+  {
+   "before": "s55_idx067.png",
+   "after": "s55_idx068.png",
+   "roi": [
+    540,
+    382,
+    680,
+    412
+   ],
+   "before_stats": {
+    "px": 4200,
+    "mean_lum": 40.6,
+    "max_lum": 190.7,
+    "hot_orange": 0
+   },
+   "after_stats": {
+    "px": 4200,
+    "mean_lum": 40.6,
+    "max_lum": 190.7,
+    "hot_orange": 0
+   },
+   "delta_gt24_brighter": 0,
+   "delta_gt24_darker": 0,
+   "changed_px": 0,
+   "changed_px_gt4_lum": 0
+  },
+  {
+   "before": "s55_idx068.png",
+   "after": "s55_idx069.png",
+   "roi": [
+    540,
+    382,
+    680,
+    412
+   ],
+   "before_stats": {
+    "px": 4200,
+    "mean_lum": 40.6,
+    "max_lum": 190.7,
+    "hot_orange": 0
+   },
+   "after_stats": {
+    "px": 4200,
+    "mean_lum": 40.6,
+    "max_lum": 190.7,
+    "hot_orange": 0
+   },
+   "delta_gt24_brighter": 0,
+   "delta_gt24_darker": 0,
+   "changed_px": 0,
+   "changed_px_gt4_lum": 0
+  },
+  {
+   "before": "s55_idx069.png",
+   "after": "s55_idx070.png",
+   "roi": [
+    540,
+    382,
+    680,
+    412
+   ],
+   "before_stats": {
+    "px": 4200,
+    "mean_lum": 40.6,
+    "max_lum": 190.7,
+    "hot_orange": 0
+   },
+   "after_stats": {
+    "px": 4200,
+    "mean_lum": 36.87,
+    "max_lum": 190.7,
+    "hot_orange": 0
+   },
+   "delta_gt24_brighter": 318,
+   "delta_gt24_darker": 460,
+   "changed_px": 778,
+   "changed_px_gt4_lum": 1000
+  },
+  {
+   "before": "s55_idx070.png",
+   "after": "s55_idx071.png",
+   "roi": [
+    540,
+    382,
+    680,
+    412
+   ],
+   "before_stats": {
+    "px": 4200,
+    "mean_lum": 36.87,
+    "max_lum": 190.7,
+    "hot_orange": 0
+   },
+   "after_stats": {
+    "px": 4200,
+    "mean_lum": 36.87,
+    "max_lum": 190.7,
+    "hot_orange": 0
+   },
+   "delta_gt24_brighter": 0,
+   "delta_gt24_darker": 0,
+   "changed_px": 0,
+   "changed_px_gt4_lum": 0
+  }
+ ],
+ "home_truck_pair_busy": {
+  "before": "s55_home_dispatch_a.png",
+  "after": "s55_home_dispatch_b.png",
+  "roi": [
+   760,
+   380,
+   950,
+   500
+  ],
+  "before_stats": {
+   "px": 22800,
+   "mean_lum": 93.25,
+   "max_lum": 213.2,
+   "hot_orange": 2182
+  },
+  "after_stats": {
+   "px": 22800,
+   "mean_lum": 93.25,
+   "max_lum": 213.2,
+   "hot_orange": 2182
+  },
+  "delta_gt24_brighter": 0,
+  "delta_gt24_darker": 0,
+  "changed_px": 0,
+  "changed_px_gt4_lum": 0,
+  "state": "crane busy_task_id T2, remaining_ticks 2 (s5_tick 19 -> 22)"
+ },
+ "home_truck_pair_idle": {
+  "before": "s55_home_dispatch_idle_a.png",
+  "after": "s55_home_dispatch_idle_b.png",
+  "roi": [
+   760,
+   380,
+   950,
+   500
+  ],
+  "before_stats": {
+   "px": 22800,
+   "mean_lum": 93.25,
+   "max_lum": 213.2,
+   "hot_orange": 2182
+  },
+  "after_stats": {
+   "px": 22800,
+   "mean_lum": 93.25,
+   "max_lum": 213.2,
+   "hot_orange": 2182
+  },
+  "delta_gt24_brighter": 0,
+  "delta_gt24_darker": 0,
+  "changed_px": 0,
+  "changed_px_gt4_lum": 0,
+  "state": "idle pair: crane free, plant ticks 1416 -> 1420"
+ }
+}

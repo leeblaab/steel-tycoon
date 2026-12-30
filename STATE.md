@@ -92,6 +92,14 @@ each — the measured record of every gate is in `DECISIONS.md` and `docs/eviden
   build-and-play gate last passed at S0.1.
 - S1.3 perf (headless, relative deltas only): GLB download 16.5 MB, tris/frame 6.8k, 143 visible
   meshes, fps 51 — `docs/evidence/s13/`.
+- **slice4→slice5 tonnage gap at home** (measured 30.12 on `750f0d5`, `docs/evidence/s54/s5_home_chain.json`,
+  2000-tick fullplant run): the mill is in a phase for **60 of 2000 ticks** (longest phaseless run 1927)
+  and `dispatch_moves_blocked_empty` fires **1943** times, because slice4 parks **186.935 t** of billets in
+  `s4_billet_yard_t` that slice5 never draws on. Of 10 completed dispatch moves (98.0 t, $62,230) the home
+  renderer animates **one** truck, and the roll-bar animation lives only in the standalone slice5 port: the
+  home mill and dispatch ROIs change **0 px** between stills where the port changes **633–11,621 px**.
+  Wiring the tonnage through and porting the motion to the home renderer are owner decisions, not fixes to
+  make unasked. Method + evidence: `docs/evidence/s54/`, `docs/evidence/s55/`.
 
 ## The game as it plays today
 Fullplant app (`web/src/ports/fullplant`; `npm run dev:fullplant` → `http://localhost:5178`).

@@ -1,0 +1,69 @@
+{
+ "url": "http://localhost:4178/",
+ "script": "scripts/s54_s55_home_gap.mjs",
+ "idle_wait": {
+  "waited_ticks": 0,
+  "s5_tick": 1444
+ },
+ "subject": "mill",
+ "cam": {
+  "target": [
+   36,
+   1.5,
+   -8
+  ],
+  "view": [
+   15,
+   22,
+   14
+  ]
+ },
+ "before": {
+  "tick": 1845,
+  "slice5_built": true,
+  "slice5_state": true,
+  "sceneMeshes": 175,
+  "heroParts": {
+   "pivot_turret": true,
+   "pivot_mold": true,
+   "turret_load": true,
+   "mold_unit": true,
+   "torch_head": true,
+   "electrodes": true,
+   "roof_unit": true,
+   "vessel_refractory": true,
+   "ladle": true,
+   "ladle_car": true
+  },
+  "s5_tick": 1445,
+  "mill_phase": null,
+  "mill_busy": false,
+  "crane_busy_task_id": null,
+  "billet_yard_t": 0,
+  "product_yard_t": 0
+ },
+ "after": {
+  "tick": 1850,
+  "slice5_built": true,
+  "slice5_state": true,
+  "sceneMeshes": 175,
+  "heroParts": {
+   "pivot_turret": true,
+   "pivot_mold": true,
+   "turret_load": true,
+   "mold_unit": true,
+   "torch_head": true,
+   "electrodes": true,
+   "roof_unit": true,
+   "vessel_refractory": true,
+   "ladle": true,
+   "ladle_car": true
+  },
+  "s5_tick": 1450,
+  "mill_phase": null,
+  "mill_busy": false,
+  "crane_busy_task_id": null,
+  "billet_yard_t": 0,
+  "product_yard_t": 0
+ }
+}

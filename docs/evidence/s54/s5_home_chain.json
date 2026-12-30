@@ -1,0 +1,574 @@
+{
+ "url": "http://localhost:4178/",
+ "sample_ticks_requested": 2000,
+ "run": {
+  "plant_tick": 2400,
+  "s5_tick": 2000,
+  "s4_tick": 2000,
+  "sampled_ticks": 2000,
+  "mill_phase_ticks": 60,
+  "roll_phase_ticks": 30,
+  "phases": {
+   "reheat": 20,
+   "rolling": 20,
+   "cooling": 10,
+   "shear": 10
+  },
+  "first_phase_s5_tick": 5,
+  "longest_phaseless_run_ticks": 1927,
+  "crane_busy_ticks": 33,
+  "first_crane_s5_tick": 11,
+  "max_billet_yard_t": 90,
+  "max_product_yard_t": 9.8,
+  "trace": [
+   {
+    "s5_tick": 40,
+    "billet_yard_t": 20,
+    "product_yard_t": 0,
+    "mill_phase": "reheat",
+    "crane_busy_task_id": "T5",
+    "dispatched_t_total": 39.2,
+    "blocked_empty": 9
+   },
+   {
+    "s5_tick": 80,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 23
+   },
+   {
+    "s5_tick": 120,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 63
+   },
+   {
+    "s5_tick": 160,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 103
+   },
+   {
+    "s5_tick": 200,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 143
+   },
+   {
+    "s5_tick": 240,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 183
+   },
+   {
+    "s5_tick": 280,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 223
+   },
+   {
+    "s5_tick": 320,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 263
+   },
+   {
+    "s5_tick": 360,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 303
+   },
+   {
+    "s5_tick": 400,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 343
+   },
+   {
+    "s5_tick": 440,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 383
+   },
+   {
+    "s5_tick": 480,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 423
+   },
+   {
+    "s5_tick": 520,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 463
+   },
+   {
+    "s5_tick": 560,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 503
+   },
+   {
+    "s5_tick": 600,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 543
+   },
+   {
+    "s5_tick": 640,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 583
+   },
+   {
+    "s5_tick": 680,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 623
+   },
+   {
+    "s5_tick": 720,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 663
+   },
+   {
+    "s5_tick": 760,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 703
+   },
+   {
+    "s5_tick": 800,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 743
+   },
+   {
+    "s5_tick": 840,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 783
+   },
+   {
+    "s5_tick": 880,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 823
+   },
+   {
+    "s5_tick": 920,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 863
+   },
+   {
+    "s5_tick": 960,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 903
+   },
+   {
+    "s5_tick": 1000,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 943
+   },
+   {
+    "s5_tick": 1040,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 983
+   },
+   {
+    "s5_tick": 1080,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1023
+   },
+   {
+    "s5_tick": 1120,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1063
+   },
+   {
+    "s5_tick": 1160,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1103
+   },
+   {
+    "s5_tick": 1200,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1143
+   },
+   {
+    "s5_tick": 1240,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1183
+   },
+   {
+    "s5_tick": 1280,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1223
+   },
+   {
+    "s5_tick": 1320,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1263
+   },
+   {
+    "s5_tick": 1360,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1303
+   },
+   {
+    "s5_tick": 1400,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1343
+   },
+   {
+    "s5_tick": 1440,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1383
+   },
+   {
+    "s5_tick": 1480,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1423
+   },
+   {
+    "s5_tick": 1520,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1463
+   },
+   {
+    "s5_tick": 1560,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1503
+   },
+   {
+    "s5_tick": 1600,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1543
+   },
+   {
+    "s5_tick": 1640,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1583
+   },
+   {
+    "s5_tick": 1680,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1623
+   },
+   {
+    "s5_tick": 1720,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1663
+   },
+   {
+    "s5_tick": 1760,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1703
+   },
+   {
+    "s5_tick": 1800,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1743
+   },
+   {
+    "s5_tick": 1840,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1783
+   },
+   {
+    "s5_tick": 1880,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1823
+   },
+   {
+    "s5_tick": 1920,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1863
+   },
+   {
+    "s5_tick": 1960,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1903
+   },
+   {
+    "s5_tick": 2000,
+    "billet_yard_t": 0,
+    "product_yard_t": 0,
+    "mill_phase": null,
+    "crane_busy_task_id": null,
+    "dispatched_t_total": 97.99999999999999,
+    "blocked_empty": 1943
+   }
+  ],
+  "s5_counters": {
+   "carrier_moves_completed": 10,
+   "rolls_completed": 10,
+   "dispatch_moves_completed": 10,
+   "dispatch_moves_blocked": 1943,
+   "dispatch_moves_blocked_empty": 1943,
+   "crane_wait_ticks": 0,
+   "mill_wait_ticks": 0,
+   "mill_starved_ticks": 0,
+   "product_yard_refusals": 0,
+   "yield_loss_t": 1.999999999999993,
+   "dispatched_t_total": 97.99999999999999,
+   "revenue_usd": 62230,
+   "reheat_discharges": 10,
+   "shear_cuts": 10,
+   "bundles_strapped": 40
+  },
+  "s5_orders": [
+   {
+    "order_id": "O1",
+    "product_grade": "B500B",
+    "required_t": 30,
+    "deadline_tick": 60,
+    "dispatched_t": 39.2,
+    "status": "completed",
+    "priority": 2
+   },
+   {
+    "order_id": "O2",
+    "product_grade": "B500B",
+    "required_t": 30,
+    "deadline_tick": 90,
+    "dispatched_t": 39.2,
+    "status": "completed",
+    "priority": 2
+   },
+   {
+    "order_id": "O3",
+    "product_grade": "B500B",
+    "required_t": 30,
+    "deadline_tick": 120,
+    "dispatched_t": 19.6,
+    "status": "failed",
+    "priority": 2
+   }
+  ],
+  "s5_balance_error": 2.1316282072803006e-14,
+  "s5_billet_yard_t": 0,
+  "s5_product_yard_t": 0,
+  "s4_billet_yard_t": 186.935,
+  "s4_counters": {
+   "heats_tapped": 5,
+   "heats_starved": 1945,
+   "charge_wait_ticks": 0,
+   "ladle_wait_ticks": 0,
+   "caster_wait_ticks": 0,
+   "refines_completed": 5,
+   "casts_completed": 5,
+   "energy_kwh_total": 120000,
+   "billet_t_total": 186.935,
+   "yield_loss_t": 9.249999999999998,
+   "ccm_loss_t": 3.8149999999999906,
+   "maintenance_events": 2,
+   "shift_changeovers": 3
+  },
+  "card_s5": {
+   "slot_id": "slice5.zone",
+   "title": "Rebar Mill — what it is doing now",
+   "tone": "idle",
+   "lines": [
+    "Idle — no batch on the rolls.",
+    "Batches waiting for the mill: 0 wait-ticks.",
+    "Starved ticks (mill ready but nothing delivered): 0.",
+    "Shipped from the plant: 98.0 t dispatched.",
+    "Dispatch revenue so far: $62,230."
+   ]
+  },
+  "built_nodes": [
+   "jetty",
+   "scrap_yard",
+   "conv_ore_drp",
+   "drp",
+   "conv_dri_eaf",
+   "scrap_feed",
+   "eaf",
+   "lf",
+   "cc",
+   "conv_ccm_billet",
+   "billet_yard",
+   "conv_billet_rebar",
+   "bar_mill",
+   "conv_billet_wr",
+   "wire_rod_mill",
+   "finished_yard",
+   "conv_mill_dispatch",
+   "dispatch"
+  ]
+ },
+ "errors": []
+}
