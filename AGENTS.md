@@ -16,14 +16,17 @@ Yasser is owner and steel SME: domain corrections from him are ground truth; wor
 ## 3. Commands (cwd `web/`; each one run by an agent on this machine, Node v24.13.0 / npm 11.6.2)
 | Command | Measured result |
 |---|---|
-| `npm test` | `vitest run --root .` → 39 files / 332 tests green, 1.01 s |
+| `npm test` | `vitest run --root .` → 39 files / 332 tests green, 645 ms (re-measured on merged master 30.12) |
 | `npm run dev:fullplant` | Vite 8.3.4 ready in 274 ms; `http://localhost:5178/` → HTTP 200. It binds `::1`, so `http://127.0.0.1:5178` is refused |
-| `npm run build:fullplant` | clean in 397 ms; output `src/ports/fullplant/browser/dist/` (gitignored; chunk-size warning is expected) |
+| `npm run build:fullplant` | clean in 340 ms (re-measured 30.12); output `src/ports/fullplant/browser/dist/` (gitignored; chunk-size warning is expected) |
 | `gh pr list` | works from inside the repo, signed in as `leeblaab` |
 
 Only those three npm scripts exist in `web/package.json`. The other ports build by hand — `npx vite build --config vite.hub.config.ts` / `vite.slice3.config.ts` / `vite.slice4.config.ts` / `vite.config.ts` (slice1) and the slice2/slice5 configs inside their port dirs — and most write scratch output into gitignored `web/cache/`.
 Ports: **5178** fullplant (verified). 5173 slice1 · 5174 slice2 · 5175 slice4 · 5176 slice3 · 5179 slice5 come from `start_digital_twin*.bat` and were **not** started by me. 4210 is `node scripts/serve_dist.mjs [port]`; 4173/4178 are `vite preview` ports used by probe scripts.
 Perf and visual gates run through `web/scripts/perf_probe.mjs` (and the `s*_*.mjs` stage probes) against a `vite preview` of the production build.
+CI is real now: `.github/workflows/ci.yml` (PR #7, 30.12) runs `npm ci` → `npm test` →
+`npm run build:fullplant` on Node 24 on every push to `master` and every PR. It does not run the
+perf/visual probes, so those gates stay hand-run.
 Anything you start you must stop: `Get-NetTCPConnection -LocalPort 5178 -State Listen` then kill the owning process.
 
 ## 4. Repo shape
@@ -38,9 +41,17 @@ Anything you start you must stop: `Get-NetTCPConnection -LocalPort 5178 -State L
 
 ## 5. Perf gates (from `STATE.md` / `DECISIONS.md`; sources stated, not averaged)
 - Draw calls/frame gate: **<= 224**.
-- Last recorded run: PR #2 head **279.6 draws / fps 26**, down from **374.1 draws / fps 7** at branch start (`eac7a26`); master baseline recorded as 181.6 in the same session and 184 for `d2900c4` in `docs/BRIEF_codex_pass02_instancing.md`. ~56 draws still to close; follow-up scoped to shadow-cast budget + DRP unique meshes.
+- Last recorded run: **perf pass 06** (`b19efb6`, PR #6, 30.12) **217.0 / 220.9 draws, fps 19/19** (mean
+  219.0), measured back-to-back against its own baseline on the same rig: master `8607b63` at
+  **281.0 / 279.8** (mean 280.4, fps 18/24). Gate <=224: inside, worst-run headroom **3.1 draws**.
+  Earlier figures (374.1 at the PR #2 branch start, 279.6 at its head, 181.6 / 184.3 baselines) measure
+  earlier scene states — history, not comparable numbers. Shadow casters went 93 → 44; the per-zone
+  table is in `DECISIONS.md` + `docs/evidence/f09_pass06/`. **Pass 07 is deferred by the owner (30.12)**:
+  the meltshop (48 draws) and rolling mill (46 draws) hold the remaining mass and the route back to headroom.
 - Why those numbers: the gate and the 374→280 delta come from `DECISIONS.md` (newer, fixed probe). The lower master baselines measure a different scene state, so quote a delta only from back-to-back runs of the same probe on the same rig — never mix baselines.
-- Visible main-pass meshes at tap time: **<= 150** (134–150 today; `join_named` in the hero lib and `static_batch`/`glb_merge` are how it is held).
+- Visible main-pass meshes at tap time: **<= 150** — **currently missed at 173**, knowingly: closing it needs
+  the pass-07 merges the owner deferred. `join_named` in the hero lib and `static_batch`/`glb_merge` are how
+  the number is held down.
 - Every stage: suite green (now 39 files / 332 tests), ledger closure at 1e-6 t, balance report < 0.01 t, one "still playable" smoke with zero console errors (F-09).
 - Evidence goes in `docs/evidence/<stage>/` as `fps_*.png` + `perf_*.json` pairs, and the same numbers go in the commit message.
 
@@ -52,7 +63,7 @@ Anything you start you must stop: `Get-NetTCPConnection -LocalPort 5178 -State L
 - Never rewrite history: no rebase, `reset`, `commit --amend`, `push --force`, `filter-branch`. Remote `master` is the slim orphan history; the full old history lives only on the local branch `master-legacy`, which since 30.12 is also mirrored off-repo by a verified `git bundle` — that bundle is the safety copy, the branch is not. Merged remote branches get deleted per this convention: as of 30.12 `origin` carries `master` only.
 
 ## 7. Licensing discipline
-- The repo is **public** (`leeblaab/steel-tycoon`); flipping it private is a pending owner action (`STATE.md:22`). Assume anything you commit is published.
+- The repo is **public** (`leeblaab/steel-tycoon`); flipping it private is a pending owner action (`STATE.md`, Repo & remote). Assume anything you commit is published.
 - Code = Apache-2.0 (`LICENSE`); `content/` = CC BY-SA 4.0 (`CONTENT_LICENSE`) — settled by F-10, do not restate it as proprietary or ISC.
 - Before any third-party file enters `content/` or `web/src/shared/assets/`, it gets a row in `THIRD_PARTY.md` (pack, author, licence, source URL). Only CC0 sources are used today (Kenney kits, Poly Haven); hero models are original procedural work.
 - `content/_vendor/cc0/*` stays out of git; only `cc0_inventory.json`, `cc0_mapping_draft.json`, `LICENSES.md` are un-ignored. Hash record is `content/_vendor/cc0_manifest.json`.
@@ -68,7 +79,10 @@ Anything you start you must stop: `Get-NetTCPConnection -LocalPort 5178 -State L
 
 ## Unverified — re-measure before trusting
 - Ports 5173–5176 and 5179: read from the launcher `.bat` files, never started by me; only 5178 was verified.
-- Playwright: README claims E2E smoke checks, but `web/package.json` has no `playwright` script (devDependency only); verification is done with the ad-hoc `web/scripts/probe_*.mjs` scripts.
+- Playwright: a devDependency used only by the ad-hoc `web/scripts/probe_*.mjs` and `s*_*.mjs` stage
+  probes. There is no `playwright` npm script and no E2E suite; README’s old “E2E smoke checks” line was
+  corrected on 30.12.
 - `npm install` was not run here — `web/node_modules` was already present and the suite/build both worked.
 - The Godot half left the disk on 30.12, so nothing about it is measurable here. Treat Godot claims in older docs as unverifiable history, not as a to-do.
-- `STATE.md` "Verified facts" used to claim remote master head = the 20.11 S1.3 hero-swap; it now records the measured head `8607b63`. Trust `git log -1` over any date-stamped sentence.
+- `STATE.md` “Verified facts” used to claim remote master head = the 20.11 S1.3 hero-swap; it now records
+  `git log -1` at the time of writing. Trust `git log -1` over any date-stamped sentence.

@@ -218,4 +218,83 @@ gate = F-06 chapter swaps).
   RTG batching (`eac7a26`: static_batch.ts, glb_merge.ts, static_merge/static_props,
   ShadowBudget). Master baseline 181.6; gate <=224 open with ~56 draws to close — follow-up
   pass scoped: shadow-cast budget tuning + DRP unique meshes/tubes (NOT a reopen of closed
-  stages; perf work rides on master). Evidence: docs/evidence/codex_pass02/.
+stages; perf work rides on master). Evidence: docs/evidence/codex_pass02/.
+
+## Records the STATE prose used to carry (moved here 30.12, while STATE.md was trimmed to its ≤150-line rule)
+- **Stage 0 SME tuning (19.11, Yasser via Qwen) — content values, not code:** q2 = ONE tap
+  (`produced_t >= 180` if liquid steel, ~150 if cast product); q3 = shipment event + one load
+  proving quantity (~30–50 t), the time window only as a Bronze/Silver/Gold modifier and NEVER a
+  hard fail in Level 1; Level-1 optionals are gentle behaviour nudges (starved ticks / idle /
+  queue) and ratio metrics show on cards but are not gated until Level 4–5; coastal ship cadence
+  3–5 days OK (~10–20 kt parcels, cargo size tied to cadence, randomised inside the band by the
+  seeded xorshift32 mirror, FIRST arrival pinned early/fixed for the tutorial); EAF tap size 180 t
+  with draw bands ~380–450 kWh/t scrap-dominant / ~500–600 kWh/t DRI-heavy (~70–110 MWh/tap),
+  tap-to-tap 50–60 min (power-on 40–50), transformer ~100–140 MVA, power curve
+  bore-in→peak→taper. Correct the mirror ONLY if wildly off (<300 / >700 kWh/t or <35 / >90 min).
+- **S1.1 (`f5367c9` mirror + `8770312` TS) — transfer primitives:** registry transfer/reserve/
+  release + in_transit ledger with arrival_tick, earmark lifecycle, closure at 1e-6; Python mirror
+  ALL PASS incl. negatives, parity pinned vs dump. **S1.2 (`c8b3c92` core + `c4e39f3` wiring):**
+  the ore belt is a real transfer edge (yard→ore_buffer→drp_intake) riding GameSession
+  (build→tick→save/restore); visual layer `38aca98` = instanced tokens, live-verified as
+  token count == min(ledger,48) on every sampled frame.
+- **Vendor-kit gate CHECKED (19.11):** every GLB the fullplant scene references is tracked under
+  `web/src/ports/*/browser/assets/`, and `content/_vendor/cc0/` is referenced by ZERO code
+  (unused source packs only) — so the fresh-clone gate holds.
+- **S5.2 (`04c7d91`) — dispatch revenue counter ONLY:** tonnage × price at dispatch, no wallet /
+  upgrades / spend (F-07 breadth freeze). Fixture match: 98.0 t × $635 (B500B midpoint) = $62,230.
+- **S5.3 (`bc5ee41`) — hero swap #4, procedural rebar mill** replaces the rm-1024 ComfyUI GLB in
+  one add+delete commit: furnace + roller table + 4 twin-column stands + run-out, named
+  `charge_gate` node slides while feeding; budget 572/2500 tris and 42,848/150,000 B (old 1.63 MB
+  GLB deleted). Scoping settled with the owner: reheat furnace stays folded into this hero.
+- **S5.3c — dispatch crane replaced by a moving flatbed-truck fleet** (Yasser: "this dispatch
+  crane looks ugly … replace with 2 or 3 moving trucks"): `hero_truck.py` → `flatbed_truck.glb`
+  (264 tris / 22.5 kB; WHEEL_R=0.30, axles x=-0.75/-0.45/+0.45 fixed over two vision passes);
+  `TruckFleet` = 3 GLB clones (one clone per load-bearing truck) routing productYard→orders and
+  fanning to dock z, wheels rolling while moving, layby parking when idle; sim UNTOUCHED (moves
+  still derive from tick deltas + crane_busy_order).
+
+## Tooling gates (30.12, owner decisions)
+- **CI gate ON (PR #7):** `.github/workflows/ci.yml` runs `npm ci` → `npm test` →
+  `npm run build:fullplant` on Node 24 for pushes to `master` and every PR. It gates suite +
+  build ONLY: the perf/visual probes need a preview rig, so the F-09 draw gate stays a measured,
+  hand-run gate. No dependency, script or lockfile change.
+- **Typecheck gate OFF — recorded debt (30.12, owner choice):** the repo has no tsconfig and Vite
+  strips types without checking them. A scratch dry run (throwaway config, `strict:false`, no
+  emit) reports **65 errors**, re-measured on merged master 30.12; the split is
+  TS2591 ×28 + TS2304 ×8 = config noise (no node/DOM lib types in the scratch config) among
+  genuine drift: `src/hub/main.tsx:170,178` build a quest snapshot missing the required
+  `events` field, `:173` reads `learning_takeaway` off `QuestDef`, `:209` tests a `void`
+  (`transport.pause() || setSliceId(…)`), `:305,306` pass `unknown[]` where typed arrays are
+  wanted, `src/shared/quest_tracker.ts:250` calls with 2 of 3 arguments. Turning the gate on is
+  an owner decision; it was NOT installed silently.
+
+## Perf pass 06 (30.12, `b19efb6`, PR #6) — shadow-cast budget + DRP unique meshes: back inside the gate
+- Fixed probe, same rig, back-to-back runs: master `8607b63` **281.0 / 279.8 draws** (mean 280.4,
+  fps 18/24) → pass 06 **217.0 / 220.9 draws** (mean 219.0, fps 19/19). Gate ≤224: inside on both
+  runs, worst-run headroom **3.1 draws** — thin, one prop away from red. The older 181.6 / 184.3
+  numbers in this ledger measure a DIFFERENT scene state; quote a delta only from back-to-back
+  runs of the same probe on the same rig.
+- What changed: `shadow_budget.tsx` caps hero-GLB shadow casters (scene census shadow casters
+  **93 → 44**, visible meshes **183 → 173**, pass split 92/184 → 42/171) and
+  `drp_support_systems.tsx` merges the DRP island's 17 unique parts into 7 colour-family meshes
+  (DRP 40 → 30 draws, casters 20 → 8). Per zone draws|casters: meltshop 48|32→48|15, rolling mill
+  46|21→46|12, DRP 40|20→30|8, jetty 22|15→22|7, spine 8|5→8|2.
+- Probe caveat: only `draws_pf` / `pass_avg` in the `perf_*.json` records are window-accurate —
+  other `renderer.info` fields conflate the shadow pass.
+- Visual truth, not parity: at five close cameras (same Playwright script both sides — guided build
+  + 600 ticks, then identical `__steelxSetTarget` / `__steelxSetView` presets; the pre-06 side built
+  by reverting ONLY the three changed files) the luminance pixel change is mill 0.00% / meltshop
+  row 0.34% / jetty 0.47% / EAF 1.37% — overwhelmingly "brighter after", i.e. shadow removed,
+  geometry and hero silhouettes identical — but **DRP close 8.92%**, splitting 13,312 brighter vs
+  9,521 darker: the colour-family merge also unified metalness/roughness on parts that had
+  differed, so the shaft reads lighter and flatter up close. That is the same trade `glb_merge`
+  already makes plant-wide, and it bought 10 draws, but it is NOT claimed as visual parity.
+  Caveats: SwiftShader renders, and the two runs sat at tick 1418 vs 1417, so single-tick
+  animation phase is inside those numbers. Sensory verdict PENDING (Yasser). Evidence:
+  `docs/evidence/f09_pass06/` (perf json+fps pairs, per-area stacked A/B, `closeup_*.png`,
+  `closeup_method.md`, `closeup_luminance.json`).
+- **Visible main-pass meshes: 173, the ≤150 guideline MISSED and stays missed by owner decision.**
+- **pass 07 DEFERRED by the owner (30.12):** meltshop (48 draws) and rolling mill (46) hold the
+  remaining mass and are the only route back to headroom and to ≤150 visible meshes. Do not start
+  without a Go; if it runs, every merge is A/B'd at close cameras before commit, because those are
+  the structures the player looks at up close.

@@ -1,0 +1,78 @@
+{
+  "gate": "F-09 visual A/B for perf pass 06",
+  "builds": {
+    "pre06": "8607b63",
+    "pass06": "b19efb6"
+  },
+  "measured": "2026-12-30",
+  "method": "PIL signed luminance delta, 1280x800 frames sampled every 2nd pixel (640x400), counted where abs(delta) > 24",
+  "renderer": "headless SwiftShader (angle/swiftshader), vite preview port 4178",
+  "tick_at_shot": {
+    "pre06": 1417,
+    "pass06": 1418
+  },
+  "sample_pixels_per_camera": 256000,
+  "threshold_abs_luminance": 24,
+  "cameras": [
+    {
+      "camera": "mill_close",
+      "changed_px": 0,
+      "changed_pct": 0,
+      "mean_signed_lum": 0.022,
+      "darker": 0,
+      "brighter": 0,
+      "upper_half": 0,
+      "lower_half": 0,
+      "max_abs_lum_delta": 22
+    },
+    {
+      "camera": "meltshop_row",
+      "changed_px": 874,
+      "changed_pct": 0.34,
+      "mean_signed_lum": 0.39,
+      "darker": 68,
+      "brighter": 806,
+      "upper_half": 98,
+      "lower_half": 776,
+      "max_abs_lum_delta": 202
+    },
+    {
+      "camera": "jetty_close",
+      "changed_px": 1204,
+      "changed_pct": 0.47,
+      "mean_signed_lum": 0.871,
+      "darker": 460,
+      "brighter": 744,
+      "upper_half": 26,
+      "lower_half": 1178,
+      "max_abs_lum_delta": 160
+    },
+    {
+      "camera": "eaf_close",
+      "changed_px": 3517,
+      "changed_pct": 1.37,
+      "mean_signed_lum": 0.853,
+      "darker": 328,
+      "brighter": 3189,
+      "upper_half": 178,
+      "lower_half": 3339,
+      "max_abs_lum_delta": 164
+    },
+    {
+      "camera": "drp_close",
+      "changed_px": 22833,
+      "changed_pct": 8.92,
+      "mean_signed_lum": 1.351,
+      "darker": 9521,
+      "brighter": 13312,
+      "upper_half": 13953,
+      "lower_half": 8880,
+      "max_abs_lum_delta": 182
+    }
+  ],
+  "reading": {
+    "mill_close": "identical above threshold",
+    "eaf_close_meltshop_jetty": "lower-half, brighter weighted = ground shadow lost from removed casters; silhouettes unchanged",
+    "drp_close": "upper-half weighted material-finish shift from the colour-family merge; parity NOT claimed, owner verdict needed"
+  }
+}
