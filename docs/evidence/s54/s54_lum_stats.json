@@ -1,0 +1,269 @@
+{
+ "what_this_measures": "Does the mill ROI hold an emissive roll bar, and does the ROI change between consecutive ticks?",
+ "roi_port": [
+  300,
+  320,
+  780,
+  540
+ ],
+ "roi_home": [
+  520,
+  350,
+  780,
+  560
+ ],
+ "port_per_shot": [
+  {
+   "record_idx": 4,
+   "tick": 5,
+   "file": "s54_idx004.png",
+   "roi_stats": {
+    "px": 105600,
+    "mean_lum": 37.7,
+    "max_lum": 190.7,
+    "hot_orange": 2818
+   }
+  },
+  {
+   "record_idx": 5,
+   "tick": 6,
+   "file": "s54_idx005.png",
+   "roi_stats": {
+    "px": 105600,
+    "mean_lum": 37.03,
+    "max_lum": 195.2,
+    "hot_orange": 2507
+   }
+  },
+  {
+   "record_idx": 6,
+   "tick": 7,
+   "file": "s54_idx006.png",
+   "roi_stats": {
+    "px": 105600,
+    "mean_lum": 37.24,
+    "max_lum": 195.2,
+    "hot_orange": 2626
+   }
+  },
+  {
+   "record_idx": 7,
+   "tick": 8,
+   "file": "s54_idx007.png",
+   "roi_stats": {
+    "px": 105600,
+    "mean_lum": 37.18,
+    "max_lum": 190.7,
+    "hot_orange": 2548
+   }
+  },
+  {
+   "record_idx": 8,
+   "tick": 9,
+   "file": "s54_idx008.png",
+   "roi_stats": {
+    "px": 105600,
+    "mean_lum": 40.27,
+    "max_lum": 190.7,
+    "hot_orange": 4559
+   }
+  },
+  {
+   "record_idx": 9,
+   "tick": 10,
+   "file": "s54_idx009.png",
+   "roi_stats": {
+    "px": 105600,
+    "mean_lum": 38.28,
+    "max_lum": 190.7,
+    "hot_orange": 2197
+   }
+  }
+ ],
+ "port_consecutive_pairs": [
+  {
+   "before": "s54_idx004.png",
+   "after": "s54_idx005.png",
+   "roi": [
+    300,
+    320,
+    780,
+    540
+   ],
+   "before_stats": {
+    "px": 105600,
+    "mean_lum": 37.7,
+    "max_lum": 190.7,
+    "hot_orange": 2818
+   },
+   "after_stats": {
+    "px": 105600,
+    "mean_lum": 37.03,
+    "max_lum": 195.2,
+    "hot_orange": 2507
+   },
+   "delta_gt24_brighter": 1564,
+   "delta_gt24_darker": 2626,
+   "changed_px": 4190,
+   "changed_px_gt4_lum": 4424
+  },
+  {
+   "before": "s54_idx005.png",
+   "after": "s54_idx006.png",
+   "roi": [
+    300,
+    320,
+    780,
+    540
+   ],
+   "before_stats": {
+    "px": 105600,
+    "mean_lum": 37.03,
+    "max_lum": 195.2,
+    "hot_orange": 2507
+   },
+   "after_stats": {
+    "px": 105600,
+    "mean_lum": 37.24,
+    "max_lum": 195.2,
+    "hot_orange": 2626
+   },
+   "delta_gt24_brighter": 703,
+   "delta_gt24_darker": 478,
+   "changed_px": 1181,
+   "changed_px_gt4_lum": 1255
+  },
+  {
+   "before": "s54_idx006.png",
+   "after": "s54_idx007.png",
+   "roi": [
+    300,
+    320,
+    780,
+    540
+   ],
+   "before_stats": {
+    "px": 105600,
+    "mean_lum": 37.24,
+    "max_lum": 195.2,
+    "hot_orange": 2626
+   },
+   "after_stats": {
+    "px": 105600,
+    "mean_lum": 37.18,
+    "max_lum": 190.7,
+    "hot_orange": 2548
+   },
+   "delta_gt24_brighter": 265,
+   "delta_gt24_darker": 368,
+   "changed_px": 633,
+   "changed_px_gt4_lum": 955
+  },
+  {
+   "before": "s54_idx007.png",
+   "after": "s54_idx008.png",
+   "roi": [
+    300,
+    320,
+    780,
+    540
+   ],
+   "before_stats": {
+    "px": 105600,
+    "mean_lum": 37.18,
+    "max_lum": 190.7,
+    "hot_orange": 2548
+   },
+   "after_stats": {
+    "px": 105600,
+    "mean_lum": 40.27,
+    "max_lum": 190.7,
+    "hot_orange": 4559
+   },
+   "delta_gt24_brighter": 2528,
+   "delta_gt24_darker": 566,
+   "changed_px": 3094,
+   "changed_px_gt4_lum": 3096
+  },
+  {
+   "before": "s54_idx008.png",
+   "after": "s54_idx009.png",
+   "roi": [
+    300,
+    320,
+    780,
+    540
+   ],
+   "before_stats": {
+    "px": 105600,
+    "mean_lum": 40.27,
+    "max_lum": 190.7,
+    "hot_orange": 4559
+   },
+   "after_stats": {
+    "px": 105600,
+    "mean_lum": 38.28,
+    "max_lum": 190.7,
+    "hot_orange": 2197
+   },
+   "delta_gt24_brighter": 33,
+   "delta_gt24_darker": 2490,
+   "changed_px": 2523,
+   "changed_px_gt4_lum": 2523
+  }
+ ],
+ "home_pair_midroll": {
+  "before": "s54_home_mill_a.png",
+  "after": "s54_home_mill_b.png",
+  "roi": [
+   520,
+   350,
+   780,
+   560
+  ],
+  "before_stats": {
+   "px": 54600,
+   "mean_lum": 100.37,
+   "max_lum": 164.8,
+   "hot_orange": 1937
+  },
+  "after_stats": {
+   "px": 54600,
+   "mean_lum": 100.06,
+   "max_lum": 164.8,
+   "hot_orange": 1937
+  },
+  "delta_gt24_brighter": 0,
+  "delta_gt24_darker": 0,
+  "changed_px": 0,
+  "changed_px_gt4_lum": 1560,
+  "state": "mid-roll pair: mill.busy, phase rolling, phase_progress 0.8 (s5_tick 8 / plant tick 408 -> 411)"
+ },
+ "home_pair_idle": {
+  "before": "s54_home_mill_idle_a.png",
+  "after": "s54_home_mill_idle_b.png",
+  "roi": [
+   520,
+   350,
+   780,
+   560
+  ],
+  "before_stats": {
+   "px": 54600,
+   "mean_lum": 97.17,
+   "max_lum": 164.8,
+   "hot_orange": 1937
+  },
+  "after_stats": {
+   "px": 54600,
+   "mean_lum": 97.17,
+   "max_lum": 164.8,
+   "hot_orange": 1937
+  },
+  "delta_gt24_brighter": 0,
+  "delta_gt24_darker": 0,
+  "changed_px": 0,
+  "changed_px_gt4_lum": 0,
+  "state": "idle pair: mill not busy, plant ticks 1408 -> 1412"
+ }
+}
