@@ -226,7 +226,7 @@ mobile packaging exploration (Capacitor; budgets already enforced since S0.4).
 4. **Mirror first** — any new engine logic (rolling mill, transfers) is proven in Python before TS parity port.
 5. **Determinism never breaks** — tokens and animations are pure projections of state; save/resume stays exact.
 6. **Docs discipline** — every gate appends to DECISIONS.md + refreshes STATE.md; roadmap files stay frozen.
-7. **Old assets** — pristine 425 MB `assets_incoming/` moves to external backup with an in-repo hash manifest (bus-factor fix), never into git.
+7. **Old assets** — pristine `assets_incoming/` (measured 742 MB on disk, 30.12; the 425 MB figure is the planning-time estimate) moves to external backup with an in-repo hash manifest (bus-factor fix), never into git.
 
 ## 6. What "done" looks like for this plan
 

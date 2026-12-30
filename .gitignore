@@ -36,9 +36,11 @@ twin_*.log
 # Godot editor binary — never distribute in-repo (download from godotengine.org)
 godot/bin/
 
-# archived out of GitHub repo (option A slim rebuild, 2026-11-18) — kept on disk
-# godot/ is the frozen legacy Godot prototype (active development is the web app): the whole
-# tree, including project.godot and the .gd sources, stays out of git on purpose.
+# archived out of GitHub repo (option A slim rebuild, 2026-11-18)
+# assets_incoming/ and docs/archive/ stay on disk and out of git.
+# godot/ (frozen legacy prototype) was deleted from disk on 30.12: its only copies are the
+# local branch master-legacy and the off-repo bundle recorded in the untracked
+# docs/_local/backups_2026-12-30.md. The rules stay so a restored copy is never committed.
 assets_incoming/
 godot/
 docs/archive/
