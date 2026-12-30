@@ -15,7 +15,7 @@ import { ViewCamera, ResetViewButton, ViewNavButtons } from '@slices/slice5/brow
 import { ZONES, type ZoneDef } from './layout.ts';
 import { IndustrialSpine } from './industrial_spine.tsx';
 import { ScrapPreparationPlant } from './industrial_equipment.tsx';
-import { ShadowBudget } from './shadow_budget.tsx';
+import { ShadowBudget, applyHeroShadowBudget } from './shadow_budget.tsx';
 import { DrpSupportSystems } from './drp_support_systems.tsx';
 import { MeltshopInfrastructure } from './meltshop_infrastructure.tsx';
 import { RollingMillInfrastructure } from './rolling_mill_infrastructure.tsx';
@@ -920,6 +920,10 @@ function Glb({ url, scale, pos }: { url: string; scale: number; pos: [number, nu
     // these GLBs statically (no named-pivot animation here), so all meshes are mergeable.
     const saved = mergeStaticMeshesByMaterial(root);
     if (saved) console.info(`Glb ${url}: merged ${saved} sub-mesh(es) into shared materials`);
+    // F-09 pass 06: finishIndustrialAsset set castShadow on every sub-mesh, so a merged
+    // hero still cost ~10 shadow-pass draws. Keep only its largest silhouettes casting.
+    const droppedCasts = applyHeroShadowBudget(root);
+    if (droppedCasts) console.info(`Glb ${url}: shadow budget dropped ${droppedCasts} caster(s)`);
     root.scale.setScalar(scale);
     return root;
   }, [gltf, scale, url]);
@@ -1127,7 +1131,7 @@ function Slice3({ at }: { at: [number, number, number] }) {
   return (
     <group position={at}>
       {drp && <Reveal built={drp}><Glb url={modelUrl('slice3', 'drp_shaft.glb')} scale={1} pos={[-8, 0, 0]} /></Reveal>}
-      {drp && <Reveal built={drp}><ShadowBudget cast={10} receive={4}><DrpSupportSystems /></ShadowBudget></Reveal>}
+      {drp && <Reveal built={drp}><ShadowBudget cast={4} receive={4}><DrpSupportSystems /></ShadowBudget></Reveal>}
       {drp && <>
       <mesh position={[-4, 0.35, 0]}><boxGeometry args={[3.0, 0.3, 1.2]} /><meshStandardMaterial color="#4a525c" metalness={0.5} roughness={0.5} /></mesh>
       <FlowPulse from={[-5.4, 0.7, 0]} to={[-1.2, 2.4, 0]} active={() => { const s = SESSION.stateOf('slice3') as any; return !!s && Array.isArray(s.buffer) && s.buffer.some((l: any) => l.usable_t > 0); }} color="#d9a13f" />
@@ -1190,6 +1194,7 @@ function EafHeatCycle() {
       if (n) n.userData.animated = true;
     }
     mergeStaticMeshesByMaterial(root);
+    applyHeroShadowBudget(root); // F-09 pass 06: keep the 3 biggest EAF/CCM silhouettes casting
     // tap stream: unit-height cylinders, group origin at the spout tip, -Y toward ladle
     const stream: any = new THREE.Group();
     const outer: any = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 1, 8), new THREE.MeshBasicMaterial({ color: '#ff9a3c' }));
@@ -1324,6 +1329,7 @@ function CcmHero({ pos }: { pos: [number, number, number] }) {
     // F-09: merge static sub-meshes per material (draw-call budget). Mark animated nodes first.
     for (const n of [nodes.turret, nodes.mold, nodes.torch]) if (n) n.userData.animated = true;
     mergeStaticMeshesByMaterial(root);
+    applyHeroShadowBudget(root); // F-09 pass 06: CCM hero caster budget
     // strand glow overlay on the roller-table line — visible ONLY while casting
     const strand: any = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.14, 0.29),
       new THREE.MeshStandardMaterial({ color: '#ff9a3c', emissive: '#ff9a3c', emissiveIntensity: 0.8 }));
@@ -1451,6 +1457,7 @@ function RebarMillFullplant({ pos }: { pos: [number, number, number] }) {
     finishIndustrialAsset(root);
     // F-09: merge static sub-meshes per material (draw-call budget).
     mergeStaticMeshesByMaterial(root);
+    applyHeroShadowBudget(root); // F-09 pass 06: rebar-mill hero caster budget
     const glow: any = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.15, 1.0),
       new THREE.MeshStandardMaterial({ color: '#ff7040', emissive: '#ff7040', emissiveIntensity: 0.8 }));
     glow.position.set(-1.22, 0.72, 0); glow.visible = false;
@@ -1728,7 +1735,8 @@ function Scene() {
         {/* continuous plant ground — S6.5: flat albedo until the KTX2 set resolves, then
             asphalt-floor maps ride on top (load-then-swap; failure = today's look). */}
         <GroundPlane />
-        <IndustrialSpine />
+        {/* F-09 pass 06: spine props were 5 uncapped casters; keep the two largest. */}
+        <ShadowBudget cast={2}><IndustrialSpine /></ShadowBudget>
         <StreamStrips />
         {SESSION.builtNode('conv_ore_drp') && <OreBelt />}
         {ZONES.map((z) => <Zone key={z.id} zone={z} />)}
