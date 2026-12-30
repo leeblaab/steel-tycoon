@@ -26,6 +26,8 @@ web/src/ports/slice1/browser/dist/
 # fullplant build junk + web tmp scratch (cleanup pass 2026-11-04)
 web/src/ports/fullplant/browser/dist/
 web/tmp/
+# generated probe screenshots (AGENTS.md: generated output, not source)
+web/shots/
 
 # stray per-port node_modules (probe artifacts)
 web/src/ports/**/node_modules/
